@@ -2,7 +2,7 @@
 
 *Kropka* is Polish for "dot". It is a dot-matrix display for the web: a custom element that renders a grid of dots on a canvas, plus a small layer-based UI (text, windows, a cursor) that draws onto it.
 
-**[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)
+**[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) · [WebAssembly](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)
 
 ![Window demo: three windows, a live clock and a 1:1 pixel view of the same buffer](docs/demo.png)
 
@@ -36,7 +36,7 @@ When a layer moves or its content changes, it reports a dirty rectangle. The dis
 
 CSS can imitate the look: a pixel font, some borders, a grid overlay. It cannot give you the model. Here the buffer is the source of truth and windows are just one program that writes to it. That is what makes these possible:
 
-- **Any source.** A game loop, a simulation or a WebAssembly module can write straight into the buffer.
+- **Any source.** A game loop, a simulation or a WebAssembly module can write straight into the buffer. The [WebAssembly demo](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) renders a Rust engine's memory in place, without copying.
 - **Shared memory.** Two displays with different themes can render the same buffer, as the 1:1 view in the demo does.
 - **Per-dot operations.** Inversion, line drawing and hit-testing work on dots, not on DOM elements.
 - **Scale.** A 300 × 200 display is 60,000 dots. As DOM nodes that is heavy; as one canvas with dirty-rectangle redraws it is cheap.
@@ -71,7 +71,8 @@ The display also dispatches pointer events in grid coordinates (`dot:pointermove
 |---|---|
 | `src/display/` | The bare display: `DotDisplay`, `Theme`, `ColorPalette`. Depends on nothing else. |
 | `src/ui/` | Layers, the compositor, the window manager, bitmap fonts and `UiTheme`. Depends on `display/`. |
-| `demo/` | The window demo, a Game of Life that writes straight into the buffer, and the "how it works" page the pictures above come from. |
+| `wasm/bfs/` | The Rust engine behind the WebAssembly demo, with its compiled module in `pkg/`. Rebuild with `npm run wasm:build` (needs `wasm-pack`). |
+| `demo/` | The window demo, a Game of Life that writes straight into the buffer, the WebAssembly demo, and the "how it works" page the pictures above come from. |
 
 ## Running the demos
 
@@ -80,7 +81,7 @@ npm install
 npm run dev
 ```
 
-Then open the address Vite prints. `/` is the window demo: drag windows with the mouse, switch focus with Tab, move the focused window with `h` `j` `k` `l`. `/explain.html` shows the three scenes above live — you can click dots in the first one. `/life.html` runs Conway's Game of Life straight in a layer's buffer, with a window composited on top and a second display showing the same memory.
+Then open the address Vite prints. `/` is the window demo: drag windows with the mouse, switch focus with Tab, move the focused window with `h` `j` `k` `l`. `/explain.html` shows the three scenes above live — you can click dots in the first one. `/life.html` runs Conway's Game of Life straight in a layer's buffer, with a window composited on top and a second display showing the same memory. `/bfs.html` shows a breadth-first search written in Rust: the display reads the module's memory directly.
 
 ## Status
 

@@ -11,6 +11,7 @@ export default defineConfig({
 				main: 'demo/index.html',
 				explain: 'demo/explain.html',
 				life: 'demo/life.html',
+				bfs: 'demo/bfs.html',
 			},
 		},
 	},

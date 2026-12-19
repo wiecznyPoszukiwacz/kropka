@@ -1,13 +1,14 @@
 {
   "name": "kropka",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Kropka — a canvas-based dot-matrix display web component with a layer-based UI on top.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build"
+    "build": "tsc && vite build",
+    "wasm:build": "wasm-pack build wasm/bfs --target web --release && rm -f wasm/bfs/pkg/.gitignore wasm/bfs/pkg/package.json"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

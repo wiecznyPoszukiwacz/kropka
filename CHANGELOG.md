@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-19
+
+- `demo/bfs.html`: a breadth-first search written in Rust and compiled to WebAssembly fills the
+  buffer; the bare display reads the module's memory in place, without copying.
+- `wasm/bfs/`: the Rust engine (walls, wave front, distance bands, restart from any point) and its
+  compiled module; `npm run wasm:build` rebuilds it.
+
 ## 0.2.0 — 2026-12-19
 
 - `demo/life.html`: Conway's Game of Life writing directly into a layer's buffer, with a draggable
