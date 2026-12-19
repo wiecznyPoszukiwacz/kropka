@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — 2026-12-19
+
+- "How it works" page and README: scene 3 now says that only the changed dots are repainted, and its
+  counter shows how many dots changed inside the checked rectangle.
+
 ## 0.4.0 — 2026-12-19
 
 - `DotDisplay` remembers what it last painted and repaints only the dots whose value changed,
@@ -7,6 +12,7 @@
   a simulation) no longer costs a full repaint per frame. The first render after `init` or
   `setData` still paints everything; the picture is pixel-identical to the previous version.
   In the WebAssembly demo the render time per frame dropped from about 6.9 ms to about 0.2 ms.
+
 
 ## 0.3.1 — 2026-12-19
 

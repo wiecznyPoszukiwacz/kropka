@@ -49,8 +49,8 @@
 
     <section id="refresh">
       <div class="prose">
-        <h2>3. Only the changed rectangle is redrawn</h2>
-        <p>A layer that changes reports a dirty rectangle. The display repaints just those dots — the red box marks what was redrawn in the last step.</p>
+        <h2>3. Only the changed dots are repainted</h2>
+        <p>A layer that changes reports a dirty rectangle. The display checks only that area and repaints the dots in it whose value changed — the red box marks the area checked in the last step.</p>
       </div>
       <div class="scene">
         <div class="refresh-wrap">

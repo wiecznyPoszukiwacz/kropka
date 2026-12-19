@@ -203,11 +203,12 @@ function initLayersScene(): void {
 	result.setData(buildLayerScene(theme).getData())
 }
 
-// ── Scene 3: only the changed rectangle is redrawn ───────────────────────────
+// ── Scene 3: only the changed dots are repainted ── ───────────────────────────
 
 /** Builds the refresh scene and returns its step function.
  *  Each call advances the scene by one change (a window moves or a counter ticks),
- *  repaints only the reported dirty rectangle and outlines it in red. */
+ *  asks the display to check the reported dirty rectangle, outlines that rectangle in red
+ *  and counts the dots in it that actually changed, which are the ones the display repaints. */
 function initRefreshScene(): (step: number) => void {
 	const cols = 80
 	const rows = 40
@@ -240,7 +241,10 @@ function initRefreshScene(): (step: number) => void {
 	mover.setActive(true)
 
 	compositor.composite()
-	display.setData(compositor.getData())
+	const data = compositor.getData()
+	display.setData(data)
+	/** The buffer as it was after the previous step, to count the dots that changed since. */
+	const previous = data.slice()
 
 	let dirty: Rect | null = null
 	compositor.setOnRefresh((rect: Rect) => {
@@ -273,9 +277,16 @@ function initRefreshScene(): (step: number) => void {
 		box.style.width = `${rect.w * pitch}px`
 		box.style.height = `${rect.h * pitch}px`
 
-		const dots = rect.w * rect.h
-		const share = Math.round(dots / total * 100)
-		stats.textContent = `step ${String(step).padStart(3, '0')}  —  redrawn ${rect.w} × ${rect.h} = ${dots} of ${total} dots (${share}%)`
+		let repainted = 0
+		for (let y = Math.max(0, rect.y); y < Math.min(rows, rect.y + rect.h); y++) {
+			for (let x = Math.max(0, rect.x); x < Math.min(cols, rect.x + rect.w); x++) {
+				const index = y * cols + x
+				if (data[index] !== previous[index]) repainted++
+				previous[index] = data[index]
+			}
+		}
+		const share = (repainted / total * 100).toFixed(1)
+		stats.textContent = `step ${String(step).padStart(3, '0')}  —  checked ${rect.w} × ${rect.h}, repainted ${repainted} of ${total} dots (${share}%)`
 	}
 }
 

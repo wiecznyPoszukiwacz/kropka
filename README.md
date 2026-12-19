@@ -26,11 +26,11 @@ A layer is a rectangle with its own small buffer. The compositor flattens all la
 
 Layers nest: a window is a layer whose frame, title and content are child layers.
 
-### 3. Only the changed rectangle is redrawn
+### 3. Only the changed dots are repainted
 
-When a layer moves or its content changes, it reports a dirty rectangle. The display repaints only those dots. Below, the red box marks what was redrawn at each step.
+When a layer moves or its content changes, it reports a dirty rectangle. The display checks only that area and repaints the dots in it whose value changed. Below, the red box marks the area checked at each step.
 
-![Animation: a counter ticks and a window slides; a red box marks the redrawn area](docs/dirty-rect.gif)
+![Animation: a counter ticks and a window slides; a red box marks the checked area](docs/dirty-rect.gif)
 
 ## Why canvas and not CSS
 
@@ -39,7 +39,7 @@ CSS can imitate the look: a pixel font, some borders, a grid overlay. It cannot 
 - **Any source.** A game loop, a simulation or a WebAssembly module can write straight into the buffer. The [WebAssembly demo](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) renders a Rust engine's memory in place, without copying.
 - **Shared memory.** Two displays with different themes can render the same buffer, as the 1:1 view in the demo does.
 - **Per-dot operations.** Inversion, line drawing and hit-testing work on dots, not on DOM elements.
-- **Scale.** A 300 × 200 display is 60,000 dots. As DOM nodes that is heavy; as one canvas with dirty-rectangle redraws it is cheap.
+- **Scale.** A 300 × 200 display is 60,000 dots. As DOM nodes that is heavy; as one canvas that repaints only the dots that changed it is cheap.
 
 ## Using the bare display
 
