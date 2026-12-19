@@ -1,7 +1,6 @@
 import './explain.css'
 import './life.css'
 import { DotDisplay, ColorPalette } from '../src/display/index.mjs'
-import type { Rect } from '../src/display/index.mjs'
 import { LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'
 import { DrawLayer, TextLayer, DecoratedWindowLayer } from '../src/ui/layers/index.mjs'
 import { WindowManager } from '../src/ui/WindowManager/index.mjs'
@@ -9,7 +8,7 @@ import { FontRegistry } from '../src/ui/FontRegistry.mjs'
 import { UiTheme } from '../src/ui/UiTheme.mjs'
 import { amberPhosphor, greenPhosphor } from './themes.mjs'
 
-customElements.define('dot-display', DotDisplay)
+DotDisplay.define()
 
 /** Grid size shared by both displays. */
 const COLS = 160
@@ -118,16 +117,10 @@ function main(): void {
 	windows.register(win)
 	windows.setFocus(win)
 	windows.subscribeCompositor(compositor)
-	compositor.subscribeEvents(display)
 
-	compositor.composite()
-	const buffer = compositor.getData()
-	display.setData(buffer)
-	mini.setData(buffer)
-	compositor.setOnRefresh((rect: Rect) => {
-		display.forceUpdate(rect)
-		mini.forceUpdate(rect)
-	})
+	compositor.attach(display)
+	mini.setData(compositor.getData())
+	compositor.on('refresh', rect => mini.forceUpdate(rect))
 
 	let generation = 0
 	/** Writes the generation number and the live-cell count into the window. */
@@ -165,18 +158,13 @@ function main(): void {
 		showStats(countAlive())
 	}
 
-	compositor.setOnPointerMove(event => {
-		const dragged = windows.dragging
-		if (dragged) {
-			dragged.x = Math.max(0, Math.min(COLS - dragged.w, event.displayX - windows.dragOffX))
-			dragged.y = Math.max(0, Math.min(ROWS - dragged.h, event.displayY - windows.dragOffY))
-			return
-		}
+	compositor.on('pointermove', event => {
+		if (windows.dragging) return
 		if ((event.detail.buttons & 1) && event.layer === life && !event.detail.outside) {
 			paint(event.displayX, event.displayY)
 		}
 	})
-	compositor.setOnClick(event => {
+	compositor.on('click', event => {
 		if (event.layer === life) paint(event.displayX, event.displayY)
 	})
 

@@ -4,7 +4,7 @@ import initWasm, { BfsEngine } from '../wasm/bfs/pkg/kropka_bfs.js'
 import { DotDisplay, Theme, ColorPalette, DOT_EVENT } from '../src/display/index.mjs'
 import type { DisplayPointerEventDetail } from '../src/display/index.mjs'
 
-customElements.define('dot-display', DotDisplay)
+DotDisplay.define()
 
 /** Grid size; the engine allocates exactly this many bytes. */
 const COLS = 160

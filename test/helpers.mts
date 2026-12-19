@@ -30,8 +30,6 @@ export function createStubContext(): StubContext {
 	return context
 }
 
-let definedTag = false
-
 /** Creates an initialised DotDisplay whose canvas context is a recording stub and whose
  *  animation frames run only when flushFrames() is called. The initial full paint is
  *  already flushed and cleared from the call log.
@@ -43,10 +41,7 @@ export function createDisplay(theme: Theme, cols: number, rows: number): Display
 	HTMLCanvasElement.prototype.getContext = ((): StubContext => context) as unknown as HTMLCanvasElement['getContext']
 	globalThis.requestAnimationFrame = (callback: FrameRequestCallback): number => frames.push(callback)
 
-	if (!definedTag) {
-		customElements.define('dot-display', DotDisplay)
-		definedTag = true
-	}
+	DotDisplay.define()
 	const display = document.createElement('dot-display') as DotDisplay
 	document.body.appendChild(display)
 

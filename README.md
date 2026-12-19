@@ -58,7 +58,7 @@ The package is ES modules only and ships its type declarations. It has two entry
 ```ts
 import { DotDisplay, Theme, ColorPalette } from 'kropka'
 
-customElements.define('dot-display', DotDisplay)
+DotDisplay.define()
 
 const cols = 64
 const rows = 32
@@ -83,7 +83,7 @@ The display also dispatches pointer events in grid coordinates (`dot:pointermove
 import { DotDisplay, ColorPalette } from 'kropka'
 import { LayerCompositor, DecoratedWindowLayer, TextLayer, WindowManager, UiTheme } from 'kropka/ui'
 
-customElements.define('dot-display', DotDisplay)
+DotDisplay.define()
 
 const cols = 120
 const rows = 60
@@ -93,11 +93,10 @@ const theme = new UiTheme({ palette, dotSize: 6, defaultFont: '5x7' })
 const display = document.querySelector('dot-display') as DotDisplay
 display.init(theme, cols, rows)
 
-// The compositor owns the buffer; the display shows it and repaints what the layers report.
+// The compositor owns the buffer. attach() makes the display show it, repaint
+// what the layers report as changed, and pass pointer events to the layers.
 const compositor = new LayerCompositor(cols, rows, theme)
-display.setData(compositor.getData())
-compositor.setOnRefresh(rect => display.forceUpdate(rect))
-compositor.subscribeEvents(display)
+compositor.attach(display)
 
 const win = compositor.createLayer({ x: 10, y: 8, w: 60, h: 30, LayerClass: DecoratedWindowLayer })
 win.title = 'HELLO'
@@ -105,10 +104,13 @@ win.title = 'HELLO'
 const label = win.createLayer({ x: win.contentX, y: win.contentY + 4, w: win.contentW, h: 7, LayerClass: TextLayer })
 label.text = 'dot by dot'
 
-// Click a window to focus it and bring it to the front.
+// Press on a window to focus it and bring it to the front; drag to move it.
 const windows = new WindowManager()
 windows.register(win)
 windows.subscribeCompositor(compositor)
+
+// Any number of listeners can watch the same events.
+compositor.on('click', event => console.log(event.displayX, event.displayY, event.layer))
 ```
 
 ## Layout

@@ -16,3 +16,11 @@ export interface Window {
 
 /** A layer that also participates in window management. */
 export type ManagedWindow = Layer & Window
+
+/** Options for WindowManager. */
+export interface WindowManagerOptions {
+	/** When true (default), pressing on a window and moving the pointer drags the window. */
+	draggable?: boolean
+	/** When true (default), a dragged window is kept fully inside its parent container. */
+	clampToParent?: boolean
+}

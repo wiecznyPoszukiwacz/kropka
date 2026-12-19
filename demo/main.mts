@@ -5,7 +5,7 @@ import { DrawLayer, TextLayer, DecoratedWindowLayer } from "../src/ui/layers/ind
 import { WindowManager } from "../src/ui/WindowManager/index.mjs";
 import { atari4x, pixel1x } from "./themes.mjs";
 
-customElements.define('dot-display', DotDisplay)
+DotDisplay.define()
 
 const display = document.querySelector('#dd') as DotDisplay
 const display2 = document.querySelector('#dd2') as DotDisplay
@@ -84,7 +84,7 @@ const winC = compositor.createLayer({
 winC.title = 'WINDOW C'
 
 // Tab cycles focus between all three windows; hjkl move the focused window.
-// Clicking on a window transfers focus; dragging moves it (handled by WindowManager via compositor).
+// Pressing on a window transfers focus and dragging moves it, kept inside the display (WindowManager).
 const wm = new WindowManager()
 const windows = [clockWindow, winB, winC]
 wm.register(clockWindow)
@@ -129,25 +129,14 @@ const arrowPixels: [number, number][] = [
 ]
 for (const [x, y] of arrowPixels) cursor.setPixel(x, y, Layer.INVERT)
 
-compositor.subscribeEvents(display)
-compositor.setOnPointerMove(event => {
+compositor.on('pointermove', event => {
 	cursor.x = Math.max(0, Math.min(display.cols - cursor.w, event.displayX))
 	cursor.y = Math.max(0, Math.min(display.rows - cursor.h, event.displayY))
-	const dw = wm.dragging
-	if (dw) {
-		dw.x = Math.max(0, Math.min(display.cols - dw.w, event.displayX - wm.dragOffX))
-		dw.y = Math.max(0, Math.min(display.rows - dw.h, event.displayY - wm.dragOffY))
-	}
 })
 
-// Composite all layers into the internal buffer and bind both displays (zero-copy)
-compositor.composite()
-const buf = compositor.getData()
-display.setData(buf)
-display2.setData(buf)
+// The main display shows the compositor's buffer, repaints what changes and feeds it pointer events.
+compositor.attach(display)
 
-// On any layer change: re-composite into the shared buffer and re-render both displays
-compositor.setOnRefresh(rect => {
-	display.forceUpdate(rect)
-	display2.forceUpdate(rect)
-})
+// The second display only watches: same buffer (zero-copy), same dirty regions, no input.
+display2.setData(compositor.getData())
+compositor.on('refresh', rect => display2.forceUpdate(rect))

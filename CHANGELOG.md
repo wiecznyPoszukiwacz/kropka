@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 — 2026-12-19
+
+Breaking changes to the UI API, made before the first npm release.
+
+- `LayerCompositor.on(name, callback)` replaces the single-callback setters. Any number of listeners
+  can be added per event (`pointermove`, `pointerdown`, `pointerup`, `click`, `wheel`, `refresh`);
+  it returns a function that removes the listener. Removed: `setOnPointerMove`, `setOnPointerDown`,
+  `setOnPointerUp`, `setOnClick`, `setOnWheel`, `setOnRefresh`.
+- `LayerCompositor.attach(display)` connects a display in one call — buffer, repaints and pointer
+  events — checks that the sizes match, and returns a function that disconnects it.
+  `subscribeEvents()` now returns an unsubscribe function too.
+- `WindowManager` moves the dragged window itself. New options `draggable` and `clampToParent`
+  (both on by default). `subscribeCompositor()` no longer takes over the compositor's pointer
+  callbacks and returns an unsubscribe function. Removed: `dragOffX`, `dragOffY`.
+- `DotDisplay.define(tag?)` registers the custom element and is safe to call more than once.
+
 ## 0.6.0 — 2026-12-19
 
 - The repository is now a publishable npm package (not published yet). `npm run build:lib` compiles

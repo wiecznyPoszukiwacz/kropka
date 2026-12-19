@@ -1,6 +1,7 @@
 import type { Layer } from './Layer.mjs'
 import type { LayerContainer } from './LayerContainer.mjs'
-import type { DisplayPointerEventDetail, DisplayWheelEventDetail } from '../../display/index.mjs'
+import type { DisplayPointerEventDetail, DisplayWheelEventDetail, Rect } from '../../display/index.mjs'
+import type { RefreshCallback } from '../types.mjs'
 
 /** Constructor signature shared by all Layer subclasses. */
 export type LayerConstructor<T extends Layer> = new (x: number, y: number, w: number, h: number, zIndex: number, parent: LayerContainer) => T
@@ -74,3 +75,32 @@ export type LayerHandlerName = 'onPointerMove' | 'onPointerDown' | 'onPointerUp'
 /** Optional event handler methods looked up on a layer while an event bubbles.
  *  A layer subclass opts in simply by defining a method with one of these names. */
 export type LayerEventHandlers = Partial<Record<LayerHandlerName, LayerPointerCallback>>
+
+/** Names of the compositor events that carry a LayerPointerEvent. */
+export type CompositorPointerEventName = 'pointermove' | 'pointerdown' | 'pointerup' | 'click'
+
+/** Maps each compositor event name to the listener type LayerCompositor.on() accepts for it. */
+export interface CompositorEventMap {
+	pointermove: LayerPointerCallback
+	pointerdown: LayerPointerCallback
+	pointerup: LayerPointerCallback
+	click: LayerPointerCallback
+	wheel: LayerWheelCallback
+	/** Called with the dirty region after the scene has been re-composited. */
+	refresh: RefreshCallback
+}
+
+/** Name of an event LayerCompositor.on() can listen to. */
+export type CompositorEventName = keyof CompositorEventMap
+
+/** What LayerCompositor.attach() needs from a display. DotDisplay satisfies it. */
+export interface CompositorDisplay extends EventTarget {
+	/** Number of grid columns. */
+	readonly cols: number
+	/** Number of grid rows. */
+	readonly rows: number
+	/** Attaches the buffer the display should show. */
+	setData(buffer: Uint8Array): void
+	/** Requests a repaint of the given region. */
+	forceUpdate(rect?: Rect): void
+}

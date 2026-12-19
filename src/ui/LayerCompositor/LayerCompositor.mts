@@ -1,15 +1,14 @@
 import { DOT_EVENT } from '../../display/types.mjs'
-import type { DisplayPointerEventDetail, DisplayWheelEventDetail } from '../../display/index.mjs'
-import type { RefreshCallback } from '../types.mjs'
+import type { DisplayPointerEventDetail } from '../../display/index.mjs'
 import type { UiTheme } from '../UiTheme.mjs'
 import { LayerContainer } from './LayerContainer.mjs'
 import { Layer } from './Layer.mjs'
-import type { LayerEventHandlers, LayerHandlerName, LayerHit, LayerPointerCallback, LayerPointerEvent, LayerWheelCallback } from './types.mjs'
+import type { CompositorDisplay, CompositorEventMap, CompositorEventName, CompositorPointerEventName, LayerEventHandlers, LayerHandlerName, LayerHit, LayerPointerCallback, LayerPointerEvent } from './types.mjs'
 
 /** Internal implementation of LayerPointerEvent / LayerWheelEvent.
- *  Generic over the detail type so wheel events expose DisplayWheelEventDetail directly.
+ *  For a wheel event `detail` holds the DisplayWheelEventDetail it was dispatched with.
  *  localX / localY are writable internally to support coordinate re-mapping during bubbling. */
-class LayerEventImpl<D extends DisplayPointerEventDetail> implements LayerPointerEvent {
+class LayerEventImpl implements LayerPointerEvent {
 	public readonly displayX: number
 	public readonly displayY: number
 	/** Local X — updated at each bubbling level; readonly from outside via the interface. */
@@ -17,11 +16,11 @@ class LayerEventImpl<D extends DisplayPointerEventDetail> implements LayerPointe
 	/** Local Y — updated at each bubbling level; readonly from outside via the interface. */
 	public localY: number
 	public readonly layer: Layer | null
-	public readonly detail: D
+	public readonly detail: DisplayPointerEventDetail
 	private prevented:   boolean = false
 	private stopped: boolean = false
 
-	public constructor(hit: LayerHit | null, detail: D) {
+	public constructor(hit: LayerHit | null, detail: DisplayPointerEventDetail) {
 		this.displayX = detail.x
 		this.displayY = detail.y
 		this.layer    = hit?.layer  ?? null
@@ -43,14 +42,17 @@ export class LayerCompositor extends LayerContainer {
 	public override readonly h: number
 
 	private readonly buf: Uint8Array
-	private onRefresh: RefreshCallback | undefined = undefined
 	private activeTheme: UiTheme | null = null
 
-	private pointerMoveCallback: LayerPointerCallback | undefined = undefined
-	private pointerDownCallback: LayerPointerCallback | undefined = undefined
-	private pointerUpCallback:   LayerPointerCallback | undefined = undefined
-	private clickCallback:       LayerPointerCallback | undefined = undefined
-	private wheelCallback:       LayerWheelCallback   | undefined = undefined
+	/** Listeners per event name, called in the order they were added. */
+	private readonly listeners: { [K in CompositorEventName]: Set<CompositorEventMap[K]> } = {
+		pointermove: new Set(),
+		pointerdown: new Set(),
+		pointerup:   new Set(),
+		click:       new Set(),
+		wheel:       new Set(),
+		refresh:     new Set(),
+	}
 
 	public constructor(w: number, h: number, theme?: UiTheme) {
 		super()
@@ -72,73 +74,76 @@ export class LayerCompositor extends LayerContainer {
 		return this.buf
 	}
 
-	/** Registers a callback invoked whenever any layer marks a region as dirty. */
-	public setOnRefresh(cb: RefreshCallback): void {
-		this.onRefresh = cb
+	/** Adds a listener for a compositor event and returns a function that removes it.
+	 *  Any number of listeners may be added per event; they run in the order they were added.
+	 *  Pointer and wheel listeners run before the layer handlers: if any of them calls
+	 *  event.preventDefault(), the hit layer's handler method (onPointerDown() etc.) is skipped.
+	 *  'refresh' listeners receive the dirty region after the scene has been re-composited.
+	 *  @param name      Event name: 'pointermove', 'pointerdown', 'pointerup', 'click', 'wheel' or 'refresh'.
+	 *  @param callback  Listener to add. Adding the same function twice has no effect. */
+	public on<K extends CompositorEventName>(name: K, callback: CompositorEventMap[K]): () => void {
+		const set: Set<CompositorEventMap[K]> = this.listeners[name]
+		set.add(callback)
+		return (): void => { set.delete(callback) }
 	}
 
-	/** Registers a callback for dot:pointermove events. Fired before the layer handler.
-	 *  Call event.preventDefault() to prevent the layer's onPointerMove() from being called. */
-	public setOnPointerMove(cb: LayerPointerCallback): void { this.pointerMoveCallback = cb }
-
-	/** Registers a callback for dot:pointerdown events. Fired before the layer handler.
-	 *  Call event.preventDefault() to prevent the layer's onPointerDown() from being called. */
-	public setOnPointerDown(cb: LayerPointerCallback): void { this.pointerDownCallback = cb }
-
-	/** Registers a callback for dot:pointerup events. Fired before the layer handler.
-	 *  Call event.preventDefault() to prevent the layer's onPointerUp() from being called. */
-	public setOnPointerUp(cb: LayerPointerCallback): void { this.pointerUpCallback = cb }
-
-	/** Registers a callback for dot:click events. Fired before the layer handler.
-	 *  Call event.preventDefault() to prevent the layer's onClick() from being called. */
-	public setOnClick(cb: LayerPointerCallback): void { this.clickCallback = cb }
-
-	/** Registers a callback for dot:wheel events. Fired before the layer handler.
-	 *  Call event.preventDefault() to prevent the layer's onWheel() from being called. */
-	public setOnWheel(cb: LayerWheelCallback): void { this.wheelCallback = cb }
+	/** Connects this compositor to a display in one step: the display shows the compositor's
+	 *  buffer (zero-copy), repaints the regions layers report as dirty, and feeds its pointer
+	 *  and wheel events to the layers.
+	 *  Throws if the display's grid size differs from the compositor's.
+	 *  @returns A function that undoes the connection (the display keeps the buffer it was given). */
+	public attach(display: CompositorDisplay): () => void {
+		if (display.cols !== this.w || display.rows !== this.h) {
+			throw new Error(`LayerCompositor: display is ${display.cols} × ${display.rows}, compositor is ${this.w} × ${this.h}`)
+		}
+		this.composite()
+		display.setData(this.buf)
+		const offRefresh = this.on('refresh', rect => display.forceUpdate(rect))
+		const offEvents  = this.subscribeEvents(display)
+		return (): void => {
+			offRefresh()
+			offEvents()
+		}
+	}
 
 	/** Subscribes to all dot:pointer* and dot:wheel events from the given EventTarget (typically a DotDisplay).
-	 *  For each event: fires the compositor callback first, then — unless preventDefault() was called —
-	 *  invokes the matching optional method on the hit layer with local coordinates. */
-	public subscribeEvents(source: EventTarget): void {
-		source.addEventListener(DOT_EVENT.POINTER_MOVE, (e: Event) => {
-			const detail = (e as CustomEvent<DisplayPointerEventDetail>).detail
-			this.dispatchPointer(detail, this.pointerMoveCallback, 'onPointerMove')
-		})
-		source.addEventListener(DOT_EVENT.POINTER_DOWN, (e: Event) => {
-			const detail = (e as CustomEvent<DisplayPointerEventDetail>).detail
-			this.dispatchPointer(detail, this.pointerDownCallback, 'onPointerDown')
-		})
-		source.addEventListener(DOT_EVENT.POINTER_UP, (e: Event) => {
-			const detail = (e as CustomEvent<DisplayPointerEventDetail>).detail
-			this.dispatchPointer(detail, this.pointerUpCallback, 'onPointerUp')
-		})
-		source.addEventListener(DOT_EVENT.CLICK, (e: Event) => {
-			const detail = (e as CustomEvent<DisplayPointerEventDetail>).detail
-			this.dispatchPointer(detail, this.clickCallback, 'onClick')
-		})
-		source.addEventListener(DOT_EVENT.WHEEL, (e: Event) => {
-			const detail = (e as CustomEvent<DisplayWheelEventDetail>).detail
-			this.dispatchPointerImpl<DisplayWheelEventDetail>(
-				detail, this.wheelCallback as LayerPointerCallback | undefined, 'onWheel'
-			)
-		})
+	 *  For each event: calls the compositor listeners first, then — unless preventDefault() was called —
+	 *  invokes the matching optional method on the hit layer with local coordinates.
+	 *  @returns A function that removes the subscriptions. */
+	public subscribeEvents(source: EventTarget): () => void {
+		const routes: [string, CompositorPointerEventName | 'wheel', LayerHandlerName][] = [
+			[DOT_EVENT.POINTER_MOVE, 'pointermove', 'onPointerMove'],
+			[DOT_EVENT.POINTER_DOWN, 'pointerdown', 'onPointerDown'],
+			[DOT_EVENT.POINTER_UP,   'pointerup',   'onPointerUp'],
+			[DOT_EVENT.CLICK,        'click',       'onClick'],
+			[DOT_EVENT.WHEEL,        'wheel',       'onWheel'],
+		]
+		const controller = new AbortController()
+		for (const [domName, name, method] of routes) {
+			source.addEventListener(domName, (e: Event) => {
+				const detail = (e as CustomEvent<DisplayPointerEventDetail>).detail
+				this.dispatchPointer(detail, name, method)
+			}, { signal: controller.signal })
+		}
+		return (): void => controller.abort()
 	}
 
-	/** Performs hit-testing, fires the compositor callback, then bubbles the event up the layer
+	/** Performs hit-testing, calls the compositor listeners, then bubbles the event up the layer
 	 *  parent chain — stopping when stopPropagation() is called or the root is reached.
 	 *  preventDefault() prevents all layer method calls entirely.
 	 *  @param detail  Parsed display event detail (pointer or wheel).
-	 *  @param cb      Compositor-level callback fired first (may be undefined).
+	 *  @param name    Compositor event whose listeners are called first.
 	 *  @param method  Name of the optional method to call on each layer during bubbling. */
-	private dispatchPointerImpl<D extends DisplayPointerEventDetail>(
-		detail: D,
-		cb: LayerPointerCallback | undefined,
+	private dispatchPointer(
+		detail: DisplayPointerEventDetail,
+		name: CompositorPointerEventName | 'wheel',
 		method: LayerHandlerName
 	): void {
 		const hit   = this.hitTest(detail.x, detail.y)
-		const event = new LayerEventImpl<D>(hit, detail)
-		cb?.(event)
+		const event = new LayerEventImpl(hit, detail)
+		// A wheel event carries a wheel detail, so the pointer-typed event object is valid for both.
+		const listeners = this.listeners[name] as Set<LayerPointerCallback>
+		for (const listener of listeners) listener(event)
 		if (event.defaultPrevented || !hit) return
 
 		// Bubble from the deepest hit layer up through Layer parents.
@@ -158,19 +163,10 @@ export class LayerCompositor extends LayerContainer {
 		}
 	}
 
-	/** Convenience wrapper for pointer events with the standard detail type. */
-	private dispatchPointer(
-		detail: DisplayPointerEventDetail,
-		cb: LayerPointerCallback | undefined,
-		method: LayerHandlerName
-	): void {
-		this.dispatchPointerImpl<DisplayPointerEventDetail>(detail, cb, method)
-	}
-
-	/** Re-composites the scene and fires the refresh callback with the dirty region. */
+	/** Re-composites the scene and calls the refresh listeners with the dirty region. */
 	public override refresh(x: number, y: number, w: number, h: number): void {
 		this.composite()
-		this.onRefresh?.({ x, y, w, h })
+		for (const listener of this.listeners.refresh) listener({ x, y, w, h })
 	}
 
 	/** Clears the internal buffer and composites all top-level layers onto it. */

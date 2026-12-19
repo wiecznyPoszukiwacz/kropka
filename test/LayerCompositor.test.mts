@@ -3,6 +3,7 @@ import { DOT_EVENT } from '../src/display/types.mjs'
 import type { Rect } from '../src/display/types.mjs'
 import { Layer, LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'
 import type { LayerPointerEvent, LayerWheelEvent } from '../src/ui/LayerCompositor/index.mjs'
+import type { FakeDisplay } from './types.mjs'
 import { DrawLayer } from '../src/ui/layers/index.mjs'
 import { at, firePointer, pointerDetail } from './helpers.mjs'
 
@@ -124,7 +125,7 @@ describe('dirty rectangles', () => {
 	function tracked(): { compositor: LayerCompositor; rects: Rect[] } {
 		const compositor = new LayerCompositor(20, 20)
 		const rects: Rect[] = []
-		compositor.setOnRefresh(rect => rects.push(rect))
+		compositor.on('refresh', rect => { rects.push(rect) })
 		return { compositor, rects }
 	}
 
@@ -140,7 +141,7 @@ describe('dirty rectangles', () => {
 		const compositor = new LayerCompositor(4, 1)
 		const layer = compositor.createLayer({ LayerClass: DrawLayer })
 		let seen = -1
-		compositor.setOnRefresh(() => { seen = compositor.getData()[0] })
+		compositor.on('refresh', () => { seen = compositor.getData()[0] })
 		layer.setPixel(0, 0, 1)
 		layer.refresh(0, 0, 1, 1)
 		expect(seen).toBe(1)
@@ -206,13 +207,13 @@ describe('pointer events', () => {
 		expect(parent.seen).toHaveLength(0)
 	})
 
-	it('calls the compositor callback first; preventDefault skips the layer handlers', () => {
+	it('calls the compositor listener first; preventDefault skips the layer handlers', () => {
 		const compositor = new LayerCompositor(20, 20)
 		const source = new EventTarget()
 		compositor.subscribeEvents(source)
 		const layer = compositor.createLayer({ x: 2, y: 2, w: 5, h: 5, LayerClass: ProbeLayer })
 		const callback = vi.fn((event: LayerPointerEvent) => event.preventDefault())
-		compositor.setOnPointerDown(callback)
+		compositor.on('pointerdown', callback)
 
 		firePointer(source, DOT_EVENT.POINTER_DOWN, 3, 4)
 		expect(callback).toHaveBeenCalledOnce()
@@ -229,7 +230,7 @@ describe('pointer events', () => {
 		compositor.subscribeEvents(source)
 		compositor.createLayer({ x: 0, y: 0, w: 2, h: 2, LayerClass: ProbeLayer })
 		const callback = vi.fn()
-		compositor.setOnClick(callback)
+		compositor.on('click', callback)
 
 		firePointer(source, DOT_EVENT.CLICK, 10, 11)
 		const event = callback.mock.calls[0][0] as LayerPointerEvent
@@ -262,11 +263,135 @@ describe('pointer events', () => {
 		compositor.subscribeEvents(source)
 		const layer = compositor.createLayer({ LayerClass: WheelLayer })
 		const callback = vi.fn()
-		compositor.setOnWheel(callback)
+		compositor.on('wheel', callback)
 
 		const detail = { ...pointerDetail(1, 1), deltaX: 0, deltaY: 120, deltaZ: 0, deltaMode: 0 }
 		source.dispatchEvent(new CustomEvent(DOT_EVENT.WHEEL, { detail }))
 		expect(callback).toHaveBeenCalledOnce()
 		expect(layer.deltas).toEqual([120])
+	})
+})
+
+describe('listeners', () => {
+	it('calls every listener of an event, in the order they were added', () => {
+		const compositor = new LayerCompositor(20, 20)
+		const source = new EventTarget()
+		compositor.subscribeEvents(source)
+		const order: string[] = []
+		compositor.on('pointerdown', () => { order.push('first') })
+		compositor.on('pointerdown', () => { order.push('second') })
+		compositor.on('pointerup', () => { order.push('up') })
+
+		firePointer(source, DOT_EVENT.POINTER_DOWN, 1, 1)
+		expect(order).toEqual(['first', 'second'])
+	})
+
+	it('stops calling a listener once its unsubscribe function has run', () => {
+		const compositor = new LayerCompositor(20, 20)
+		const source = new EventTarget()
+		compositor.subscribeEvents(source)
+		const kept = vi.fn()
+		const removed = vi.fn()
+		compositor.on('click', kept)
+		const off = compositor.on('click', removed)
+
+		firePointer(source, DOT_EVENT.CLICK, 1, 1)
+		off()
+		firePointer(source, DOT_EVENT.CLICK, 1, 1)
+		expect(kept).toHaveBeenCalledTimes(2)
+		expect(removed).toHaveBeenCalledTimes(1)
+	})
+
+	it('preventDefault in any listener skips the layer handlers, later listeners still run', () => {
+		const compositor = new LayerCompositor(20, 20)
+		const source = new EventTarget()
+		compositor.subscribeEvents(source)
+		const layer = compositor.createLayer({ LayerClass: ProbeLayer })
+		const later = vi.fn()
+		compositor.on('pointerdown', event => event.preventDefault())
+		compositor.on('pointerdown', later)
+
+		firePointer(source, DOT_EVENT.POINTER_DOWN, 1, 1)
+		expect(later).toHaveBeenCalledOnce()
+		expect(layer.seen).toHaveLength(0)
+	})
+
+	it('notifies several refresh listeners', () => {
+		const compositor = new LayerCompositor(4, 4)
+		const layer = compositor.createLayer({ LayerClass: DrawLayer })
+		const first = vi.fn()
+		const second = vi.fn()
+		compositor.on('refresh', first)
+		compositor.on('refresh', second)
+		layer.refresh(1, 1, 2, 2)
+		expect(first).toHaveBeenCalledWith({ x: 1, y: 1, w: 2, h: 2 })
+		expect(second).toHaveBeenCalledOnce()
+	})
+
+	it('subscribeEvents returns a function that disconnects the source', () => {
+		const compositor = new LayerCompositor(20, 20)
+		const source = new EventTarget()
+		const listener = vi.fn()
+		compositor.on('pointerdown', listener)
+		const off = compositor.subscribeEvents(source)
+
+		firePointer(source, DOT_EVENT.POINTER_DOWN, 1, 1)
+		off()
+		firePointer(source, DOT_EVENT.POINTER_DOWN, 1, 1)
+		expect(listener).toHaveBeenCalledOnce()
+	})
+})
+
+describe('attach', () => {
+	/** Builds a stand-in display of the given size that records what the compositor does to it. */
+	function fakeDisplay(cols: number, rows: number): FakeDisplay {
+		const display = new EventTarget() as FakeDisplay
+		display.cols = cols
+		display.rows = rows
+		display.updates = []
+		display.buffer = null
+		display.setData = (buffer: Uint8Array): void => { display.buffer = buffer }
+		display.forceUpdate = (rect?: Rect): void => { display.updates.push(rect) }
+		return display
+	}
+
+	it('hands the composited buffer to the display', () => {
+		const compositor = new LayerCompositor(8, 4)
+		compositor.createLayer({ LayerClass: DrawLayer }).fill(1)
+		const display = fakeDisplay(8, 4)
+		compositor.attach(display)
+		expect(display.buffer).toBe(compositor.getData())
+		expect(display.buffer?.[0]).toBe(1)
+	})
+
+	it('forwards dirty regions to the display and display events to the layers', () => {
+		const compositor = new LayerCompositor(8, 4)
+		const layer = compositor.createLayer({ LayerClass: ProbeLayer })
+		const display = fakeDisplay(8, 4)
+		compositor.attach(display)
+
+		layer.refresh(1, 1, 2, 2)
+		expect(display.updates).toEqual([{ x: 1, y: 1, w: 2, h: 2 }])
+
+		firePointer(display, DOT_EVENT.POINTER_DOWN, 3, 2)
+		expect(layer.seen).toEqual([{ localX: 3, localY: 2 }])
+	})
+
+	it('refuses a display of another size', () => {
+		const compositor = new LayerCompositor(8, 4)
+		expect(() => compositor.attach(fakeDisplay(8, 5))).toThrow(/display is 8 × 5, compositor is 8 × 4/)
+	})
+
+	it('detaches: no more repaints and no more events', () => {
+		const compositor = new LayerCompositor(8, 4)
+		const layer = compositor.createLayer({ LayerClass: ProbeLayer })
+		const display = fakeDisplay(8, 4)
+		const detach = compositor.attach(display)
+		detach()
+
+		layer.refresh(0, 0, 1, 1)
+		firePointer(display, DOT_EVENT.POINTER_DOWN, 1, 1)
+		expect(display.updates).toHaveLength(0)
+		expect(layer.seen).toHaveLength(0)
 	})
 })

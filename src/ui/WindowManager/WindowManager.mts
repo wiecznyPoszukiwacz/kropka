@@ -1,13 +1,13 @@
 import { Layer } from '../LayerCompositor/Layer.mjs'
 import type { LayerCompositor } from '../LayerCompositor/LayerCompositor.mjs'
 import type { LayerPointerEvent } from '../LayerCompositor/types.mjs'
-import type { ManagedWindow } from './types.mjs'
+import type { ManagedWindow, WindowManagerOptions } from './types.mjs'
 
 /** Manages focus and drag-move interactions among a set of registered windows.
  *  Exactly one window can be focused at a time; gaining focus also brings the
  *  window to the top of its parent's z-order.
  *  Call register() for each window, then subscribeCompositor() to enable
- *  mouse-click focus transfer and drag-to-move automatically. */
+ *  focus transfer on pointer press and drag-to-move. */
 export class WindowManager {
 
 	private focusedWindow: ManagedWindow | null = null
@@ -19,6 +19,18 @@ export class WindowManager {
 	/** Cursor Y offset relative to the dragged window's origin at drag start. */
 	private dragOffsetY: number = 0
 
+	/** When true, pressing on a window and moving the pointer drags the window. */
+	public draggable: boolean
+	/** When true, a dragged window is kept fully inside its parent container. */
+	public clampToParent: boolean
+
+	/** Creates a manager with no windows.
+	 *  @param options  Drag behaviour; both options default to true. */
+	public constructor(options: WindowManagerOptions = {}) {
+		this.draggable     = options.draggable     ?? true
+		this.clampToParent = options.clampToParent ?? true
+	}
+
 	/** Returns the currently focused window, or null if none. */
 	public get focused(): ManagedWindow | null {
 		return this.focusedWindow
@@ -27,16 +39,6 @@ export class WindowManager {
 	/** Returns the window currently being dragged, or null if no drag is in progress. */
 	public get dragging(): ManagedWindow | null {
 		return this.draggedWindow
-	}
-
-	/** X offset from the dragged window's origin to the pointer position at drag start. */
-	public get dragOffX(): number {
-		return this.dragOffsetX
-	}
-
-	/** Y offset from the dragged window's origin to the pointer position at drag start. */
-	public get dragOffY(): number {
-		return this.dragOffsetY
 	}
 
 	/** Registers a window so it can receive focus via pointer events and setFocus(). */
@@ -52,19 +54,20 @@ export class WindowManager {
 		if (this.focusedWindow === win) this.blur()
 	}
 
-	/** Subscribes to compositor pointer events so that:
-	 *  - clicking on a registered window transfers focus to it;
-	 *  - pressing on a registered window starts a drag-move gesture.
-	 *  Drag position updates must be applied externally using the `dragging`,
-	 *  `dragOffX`, and `dragOffY` properties in a setOnPointerMove callback.
-	 *  Replaces any previously set compositor onPointerDown and onPointerUp callbacks. */
-	public subscribeCompositor(compositor: LayerCompositor): void {
-		compositor.setOnPointerDown((event: LayerPointerEvent) => {
-			this.handlePointerDown(event)
-		})
-		compositor.setOnPointerUp(() => {
+	/** Listens to compositor pointer events so that pressing on a registered window focuses it
+	 *  and, when `draggable` is set, moving the pointer with the button held moves the window.
+	 *  Other listeners on the same compositor keep working.
+	 *  @returns A function that removes the listeners and ends any drag in progress. */
+	public subscribeCompositor(compositor: LayerCompositor): () => void {
+		const offDown = compositor.on('pointerdown', event => this.handlePointerDown(event))
+		const offMove = compositor.on('pointermove', event => this.handlePointerMove(event))
+		const offUp   = compositor.on('pointerup', () => this.stopDrag())
+		return (): void => {
+			offDown()
+			offMove()
+			offUp()
 			this.stopDrag()
-		})
+		}
 	}
 
 	/** Transfers focus to the given window, deactivating the previously focused one. */
@@ -88,7 +91,7 @@ export class WindowManager {
 		this.focusedWindow = null
 	}
 
-	/** Ends the current drag gesture without moving the window. */
+	/** Ends the current drag gesture, leaving the window where it is. */
 	public stopDrag(): void {
 		this.draggedWindow = null
 	}
@@ -99,9 +102,24 @@ export class WindowManager {
 		const win = this.findWindow(event.layer)
 		if (!win) return
 		this.setFocus(win)
+		if (!this.draggable) return
 		this.draggedWindow = win
 		this.dragOffsetX = event.displayX - win.x
 		this.dragOffsetY = event.displayY - win.y
+	}
+
+	/** Moves the dragged window so that the grabbed point stays under the pointer. */
+	private handlePointerMove(event: LayerPointerEvent): void {
+		const win = this.draggedWindow
+		if (!win) return
+		let x = event.displayX - this.dragOffsetX
+		let y = event.displayY - this.dragOffsetY
+		if (this.clampToParent && win.parent) {
+			x = Math.max(0, Math.min(win.parent.w - win.w, x))
+			y = Math.max(0, Math.min(win.parent.h - win.h, y))
+		}
+		if (x !== win.x) win.x = x
+		if (y !== win.y) win.y = y
 	}
 
 	/** Walks the parent chain of the given layer (inclusive) and returns the first

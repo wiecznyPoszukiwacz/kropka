@@ -1,4 +1,5 @@
-import type { LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'
+import type { Rect } from '../src/display/types.mjs'
+import type { CompositorDisplay, LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'
 import type { WindowLayer } from '../src/ui/layers/index.mjs'
 import type { WindowManager } from '../src/ui/WindowManager/index.mjs'
 
@@ -35,4 +36,16 @@ export interface WindowScene {
 	first: WindowLayer
 	second: WindowLayer
 	manager: WindowManager
+	/** Removes the manager's compositor listeners. */
+	unsubscribe: () => void
+}
+
+/** A writable stand-in for a display, recording what LayerCompositor.attach() does to it. */
+export interface FakeDisplay extends CompositorDisplay {
+	cols: number
+	rows: number
+	/** The buffer last passed to setData, or null. */
+	buffer: Uint8Array | null
+	/** Every rect passed to forceUpdate. */
+	updates: (Rect | undefined)[]
 }

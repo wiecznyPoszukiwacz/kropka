@@ -1,2 +1,2 @@
-export type { Window, ManagedWindow } from './types.mjs'
+export type { Window, ManagedWindow, WindowManagerOptions } from './types.mjs'
 export { WindowManager } from './WindowManager.mjs'

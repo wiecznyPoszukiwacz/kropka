@@ -78,6 +78,13 @@ export class DotDisplay extends HTMLElement {
 		this.ctx = ctx
 	}
 
+	/** Registers this class as a custom element, unless the tag is already registered.
+	 *  Safe to call more than once.
+	 *  @param tag  Element name to register (default 'dot-display'). */
+	public static define(tag: string = 'dot-display'): void {
+		if (!customElements.get(tag)) customElements.define(tag, this)
+	}
+
 	/** Applies a theme and dimensions to the display, resizes the canvas, and triggers a full render.
 	 *  Must be called before setData / forceUpdate produce visible output.
 	 *  @param theme   Visual parameters and color palette.

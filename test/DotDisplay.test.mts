@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ColorPalette } from '../src/display/ColorPalette.mjs'
+import { DotDisplay } from '../src/display/DotDisplay.mjs'
 import { Theme } from '../src/display/Theme.mjs'
 import { DOT_EVENT } from '../src/display/types.mjs'
 import type { DisplayPointerEventDetail } from '../src/display/types.mjs'
@@ -161,5 +162,21 @@ describe('DotDisplay pointer events', () => {
 		canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 2, clientY: 2 }))
 		canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: DOT + 1, clientY: 1 }))
 		expect(listener).toHaveBeenCalledTimes(2)
+	})
+})
+
+describe('DotDisplay.define', () => {
+	it('registers the element under the default tag and can be called again', () => {
+		DotDisplay.define()
+		DotDisplay.define()
+		expect(customElements.get('dot-display')).toBe(DotDisplay)
+		expect(document.createElement('dot-display')).toBeInstanceOf(DotDisplay)
+	})
+
+	it('leaves an already registered tag alone', () => {
+		class Other extends HTMLElement {}
+		customElements.define('taken-tag', Other)
+		expect(() => DotDisplay.define('taken-tag')).not.toThrow()
+		expect(customElements.get('taken-tag')).toBe(Other)
 	})
 })

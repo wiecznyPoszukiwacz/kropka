@@ -8,7 +8,7 @@ import { UiTheme } from '../src/ui/UiTheme.mjs'
 import { amberPhosphor, atariBlue, greenPhosphor } from './themes.mjs'
 import type { LayerName, SceneName } from './types.mjs'
 
-customElements.define('dot-display', DotDisplay)
+DotDisplay.define()
 
 /** Every text role resolved to the compact 5×7 bitmap font. */
 const fontRoles: Record<string, string> = {
@@ -247,7 +247,7 @@ function initRefreshScene(): (step: number) => void {
 	const previous = data.slice()
 
 	let dirty: Rect | null = null
-	compositor.setOnRefresh((rect: Rect) => {
+	compositor.on('refresh', (rect: Rect) => {
 		dirty = dirty ? unionRect(dirty, rect) : rect
 	})
 

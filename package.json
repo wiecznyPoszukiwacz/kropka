@@ -1,6 +1,6 @@
 {
   "name": "kropka",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A dot-matrix display for the web: a canvas custom element driven by a byte buffer, with a layer-based UI (text, windows, cursor) on top.",
   "keywords": [
     "dot-matrix",
