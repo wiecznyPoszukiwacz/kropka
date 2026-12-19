@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kropka — how it works</title>
+  </head>
+  <body>
+    <header class="prose">
+      <h1>Kropka — how it works</h1>
+      <p>Three live scenes. Everything below is drawn by the library itself. <a href="./index.html">Window demo →</a></p>
+    </header>
+
+    <section id="buffer">
+      <div class="prose">
+        <h2>1. A display is a buffer</h2>
+        <p>One byte per dot. The value is not a color but an index into the palette. Click a dot to flip it and watch its byte change.</p>
+      </div>
+      <div class="scene">
+        <div class="buffer-row">
+          <dot-display id="buffer-display"></dot-display>
+          <div class="buffer-side">
+            <div id="buffer-numbers" class="numbers"></div>
+          </div>
+        </div>
+        <div class="legend">
+          <code id="buffer-type"></code>
+          <span id="buffer-legend" class="swatches"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="layers">
+      <div class="prose">
+        <h2>2. Layers are composited into that buffer</h2>
+        <p>Each layer is its own small buffer. The compositor flattens them in z-order; a pixel can be opaque, transparent, or invert whatever is below it — that is how the cursor works.</p>
+      </div>
+      <div class="scene">
+        <div class="layers-row">
+          <div id="layer-stack" class="stack"></div>
+          <div class="arrow">→</div>
+          <div class="result">
+            <dot-display id="layers-result"></dot-display>
+            <span class="tag">composited buffer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="refresh">
+      <div class="prose">
+        <h2>3. Only the changed rectangle is redrawn</h2>
+        <p>A layer that changes reports a dirty rectangle. The display repaints just those dots — the red box marks what was redrawn in the last step.</p>
+      </div>
+      <div class="scene">
+        <div class="refresh-wrap">
+          <dot-display id="refresh-display"></dot-display>
+          <div id="refresh-box" class="dirty-box"></div>
+        </div>
+        <div class="legend">
+          <code id="refresh-stats"></code>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./explain.mts"></script>
+  </body>
+</html>

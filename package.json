@@ -1,0 +1,16 @@
+{
+  "name": "kropka",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kropka — a canvas-based dot-matrix display web component with a layer-based UI on top.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
