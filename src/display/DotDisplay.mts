@@ -39,17 +39,24 @@ export class DotDisplay extends HTMLElement {
 	/** Active theme applied via init(). Null until init() is called. */
 	protected theme: Theme | null = null
 
-	/** fullDotSize = dotSize + gap; cached on init for hot-path use. */
+	/** Device pixels per CSS pixel the canvas was last sized for (window.devicePixelRatio). */
+	protected pixelRatio: number = 1
+	/** Side of one dot in device pixels: the theme's dotSize scaled by pixelRatio and rounded. */
+	protected dotPixels: number = 0
+	/** Distance between the origins of neighbouring dots in device pixels (dot + gap). */
 	protected fullDotSize: number = 0
 
 	/** True when theme.softGap > 0; cached on init. */
 	protected hasSoftGap: boolean = false
-	/** Inner rect size for soft-gap pass 2; cached on init. */
+	/** Inner rect size for soft-gap pass 2, in device pixels. */
 	protected softGapInnerSize: number = 0
-	/** Inner rect X offset for soft-gap pass 2; cached on init. */
+	/** Inner rect X offset for soft-gap pass 2, in device pixels. */
 	protected softGapInnerOffsetX: number = 0
-	/** Inner rect Y offset for soft-gap pass 2; cached on init. */
+	/** Inner rect Y offset for soft-gap pass 2, in device pixels. */
 	protected softGapInnerOffsetY: number = 0
+
+	/** Stops watching for a devicePixelRatio change; null while the element is not connected. */
+	private stopWatchingPixelRatio: (() => void) | null = null
 
 	public constructor() {
 		super()
@@ -97,32 +104,84 @@ export class DotDisplay extends HTMLElement {
 		this.rows = rows
 		this.debug = debug
 
-		this.fullDotSize = theme.dotSize + theme.gap
-
-		this.hasSoftGap = theme.softGap > 0
-		const W = theme.softGapWidth
-		this.softGapInnerSize    = theme.softGapEdges === 'all' ? theme.dotSize - 2 * W : theme.dotSize - W
-		this.softGapInnerOffsetX = theme.softGapEdges === 'all' ? W : 0
-		this.softGapInnerOffsetY = theme.softGapEdges === 'all' ? W : 0
-
-		const canvaWidth  = this.fullDotSize * cols
-		const canvaHeight = this.fullDotSize * rows
-
-		this.canva.width  = canvaWidth
-		this.canva.height = canvaHeight
-		this.canva.style.width  = `${canvaWidth}px`
-		this.canva.style.height = `${canvaHeight}px`
-
 		this.data = new Uint8Array(rows * cols)
 		this.painted = new Uint8Array(rows * cols)
 		this.changed = new Int32Array(rows * cols)
-		this.paintedValid = false
-		this.requestUpdate()
+		this.applyGeometry()
 
 		if (!this.listenersAttached) {
 			this.attachPointerListeners()
 			this.listenersAttached = true
 		}
+	}
+
+	/** Sizes the canvas for the current devicePixelRatio and schedules a full repaint. */
+	private applyGeometry(): void {
+		this.sizeCanvas()
+		this.requestUpdate()
+	}
+
+	/** Sizes the canvas for the current theme, grid and devicePixelRatio; the next render paints everything.
+	 *  All drawing sizes are whole device pixels, so every dot is the same size and has hard edges
+	 *  at any scale; the CSS size follows from them and may differ slightly from
+	 *  cols × (dotSize + gap) when the ratio is fractional. */
+	private sizeCanvas(): void {
+		if (!this.theme) return
+		const theme = this.theme
+		const ratio = window.devicePixelRatio || 1
+		this.pixelRatio = ratio
+
+		this.dotPixels   = DotDisplay.toDevicePixels(theme.dotSize, ratio)
+		this.fullDotSize = this.dotPixels + DotDisplay.toDevicePixels(theme.gap, ratio)
+
+		this.hasSoftGap = theme.softGap > 0
+		const border = DotDisplay.toDevicePixels(theme.softGapWidth, ratio)
+		const allEdges = theme.softGapEdges === 'all'
+		this.softGapInnerSize    = allEdges ? this.dotPixels - 2 * border : this.dotPixels - border
+		this.softGapInnerOffsetX = allEdges ? border : 0
+		this.softGapInnerOffsetY = allEdges ? border : 0
+
+		// Setting the size clears the canvas, so the next render has to paint everything.
+		this.canva.width  = this.fullDotSize * this.cols
+		this.canva.height = this.fullDotSize * this.rows
+		this.canva.style.width  = `${this.canva.width / ratio}px`
+		this.canva.style.height = `${this.canva.height / ratio}px`
+
+		this.paintedValid = false
+	}
+
+	/** Converts a length in CSS pixels to whole device pixels; a non-zero length never becomes 0. */
+	private static toDevicePixels(cssPixels: number, ratio: number): number {
+		if (cssPixels <= 0) return 0
+		return Math.max(1, Math.round(cssPixels * ratio))
+	}
+
+	/** Starts watching for devicePixelRatio changes (browser zoom, moving to another screen)
+	 *  and catches up with a change that happened while the element was not connected. */
+	public connectedCallback(): void {
+		this.watchPixelRatio()
+		if (this.theme && (window.devicePixelRatio || 1) !== this.pixelRatio) this.applyGeometry()
+	}
+
+	/** Stops watching for devicePixelRatio changes. */
+	public disconnectedCallback(): void {
+		this.stopWatchingPixelRatio?.()
+		this.stopWatchingPixelRatio = null
+	}
+
+	/** Waits for devicePixelRatio to leave its current value, then resizes the canvas and waits again.
+	 *  This covers a display that is not being repainted; render() checks the ratio as well.
+	 *  A resolution media query only reports leaving one value, so it is re-armed after each change. */
+	private watchPixelRatio(): void {
+		this.stopWatchingPixelRatio?.()
+		const query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+		/** Handles the ratio leaving the watched value. */
+		const onChange = (): void => {
+			this.watchPixelRatio()
+			if ((window.devicePixelRatio || 1) !== this.pixelRatio) this.applyGeometry()
+		}
+		query.addEventListener('change', onChange)
+		this.stopWatchingPixelRatio = (): void => query.removeEventListener('change', onChange)
 	}
 
 	/** Schedules a render on the next animation frame, accumulating the dirty rect.
@@ -269,21 +328,28 @@ export class DotDisplay extends HTMLElement {
 	 *  Every dot in the region is painted when `force` is set, and every dot of the display
 	 *  on the first render after init() or setData().
 	 *
+	 *  All coordinates are device pixels (see applyGeometry); dotSize and W below are the theme's
+	 *  dotSize and softGapWidth converted to device pixels.
 	 *  When softGap > 0, each virtual pixel is drawn in two passes:
 	 *  1. Full dotSize×dotSize rect in the pre-blended border color.
 	 *  2. Inner rect in the full palette color; its size and offset depend on softGapEdges:
 	 *     - 'all':          size=(dotSize-2W)², offset=(W,W)  — border on all four sides
 	 *     - 'right-bottom': size=(dotSize-W)²,  offset=(0,0)  — border only on right and bottom
-	 *  where W = softGapWidth.  Has no visible effect when dotSize ≤ softGapWidth.
+	 *  Has no visible effect when dotSize ≤ W.
 	 *  @param rect   Region to check, in grid coordinates.
 	 *  @param debug  When true, draws the timing label and a red border around the region.
 	 *  @param force  When true, paints every dot in the region, changed or not. */
 	protected render(rect?: Rect, debug: boolean = false, force: boolean = false): void {
 		if (!this.data || !this.theme || !this.painted || !this.changed) return
 
+		// Second line of defence next to the media-query watcher: a display that is being repainted
+		// picks up a new devicePixelRatio even if no change event was delivered.
+		if ((window.devicePixelRatio || 1) !== this.pixelRatio) this.sizeCanvas()
+
 		const renderStart = performance.now()
 
-		const { dotSize, palette } = this.theme
+		const { palette } = this.theme
+		const dotSize = this.dotPixels
 		const { fullDotSize, hasSoftGap, softGapInnerSize, softGapInnerOffsetX, softGapInnerOffsetY, cols, data, painted, changed, ctx } = this
 
 		// A canvas that does not match `painted` has to be painted whole, whatever region was asked for.
@@ -366,20 +432,23 @@ export class DotDisplay extends HTMLElement {
 			const elapsed = performance.now() - renderStart
 			const fps = elapsed > 0 ? Math.round(1000 / elapsed) : 9999
 
+			// The overlay is laid out in CSS pixels and scaled to device pixels.
+			const ratio = this.pixelRatio
 			this.ctx.save()
-			this.ctx.font = 'bold 11px monospace'
+			this.ctx.font = `bold ${11 * ratio}px monospace`
 			this.ctx.textAlign = 'right'
 			this.ctx.textBaseline = 'bottom'
 			this.ctx.fillStyle = '#000000'
-			this.ctx.fillRect(this.canva.width - 82, this.canva.height - 18, 80, 16)
+			this.ctx.fillRect(this.canva.width - 82 * ratio, this.canva.height - 18 * ratio, 80 * ratio, 16 * ratio)
 			this.ctx.fillStyle = 'red'
-			this.ctx.fillText(`${fps} fps`, this.canva.width - 4, this.canva.height - 3)
+			this.ctx.fillText(`${fps} fps`, this.canva.width - 4 * ratio, this.canva.height - 3 * ratio)
 			this.ctx.restore()
 
 			if (rect) {
+				const line = Math.max(1, Math.round(ratio))
 				this.ctx.strokeStyle = 'red'
-				this.ctx.lineWidth = 1
-				this.ctx.strokeRect(pxX + 0.5, pxY + 0.5, pxW - 1, pxH - 1)
+				this.ctx.lineWidth = line
+				this.ctx.strokeRect(pxX + line / 2, pxY + line / 2, pxW - line, pxH - line)
 				setTimeout(() => this.render(rect, false, true), 800)
 			}
 		}

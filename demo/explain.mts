@@ -17,6 +17,16 @@ const fontRoles: Record<string, string> = {
 	[FontRegistry.SYSTEM]: '5x7',
 }
 
+/** Returns the distance between neighbouring dots of a display in CSS pixels.
+ *  The display sizes its dots in whole device pixels, so on a fractional devicePixelRatio this
+ *  differs slightly from dotSize + gap; overlays positioned over the canvas must use this value.
+ *  Read from the canvas style rather than its layout box, so it works while the scene is hidden. */
+function cssPitch(display: DotDisplay): number {
+	const canvas = display.shadowRoot?.querySelector('canvas')
+	if (!canvas) throw new Error('display has no canvas')
+	return parseFloat(canvas.style.width) / display.cols
+}
+
 /** Returns the element with the given id, or throws when the markup is out of sync with this script. */
 function byId<T extends HTMLElement>(id: string): T {
 	const element = document.getElementById(id)
@@ -49,7 +59,7 @@ function initBufferScene(): void {
 	const buffer = compositor.getData()
 	display.setData(buffer)
 
-	const pitch = dotSize + gap
+	const pitch = cssPitch(display)
 	const numbers = byId<HTMLDivElement>('buffer-numbers')
 	numbers.style.gridTemplateColumns = `repeat(${cols}, ${pitch}px)`
 	numbers.style.gridAutoRows = `${pitch}px`
@@ -253,7 +263,6 @@ function initRefreshScene(): (step: number) => void {
 
 	const box = byId<HTMLDivElement>('refresh-box')
 	const stats = byId('refresh-stats')
-	const pitch = dotSize + gap
 	const total = cols * rows
 
 	return (step: number): void => {
@@ -271,6 +280,8 @@ function initRefreshScene(): (step: number) => void {
 		if (!rect) return
 
 		display.forceUpdate(rect)
+		// Measured on each step: the pitch changes with the browser zoom.
+		const pitch = cssPitch(display)
 		box.style.display = 'block'
 		box.style.left = `${rect.x * pitch}px`
 		box.style.top = `${rect.y * pitch}px`

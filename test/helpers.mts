@@ -30,6 +30,35 @@ export function createStubContext(): StubContext {
 	return context
 }
 
+/** Listeners currently registered through the stubbed window.matchMedia. */
+const mediaListeners: Set<() => void> = new Set()
+
+/** Sets window.devicePixelRatio for the displays created afterwards. */
+export function setPixelRatio(ratio: number): void {
+	Object.defineProperty(window, 'devicePixelRatio', { value: ratio, configurable: true, writable: true })
+}
+
+/** Replaces window.matchMedia with a stub whose change listeners firePixelRatioChange() can call. */
+export function stubMatchMedia(): void {
+	mediaListeners.clear()
+	window.matchMedia = ((): MediaQueryList => ({
+		addEventListener: (_type: string, listener: () => void): void => { mediaListeners.add(listener) },
+		removeEventListener: (_type: string, listener: () => void): void => { mediaListeners.delete(listener) },
+	}) as unknown as MediaQueryList) as typeof window.matchMedia
+}
+
+/** Changes window.devicePixelRatio and notifies the listeners watching for it, as a browser zoom would. */
+export function firePixelRatioChange(ratio: number): void {
+	setPixelRatio(ratio)
+	// Copied first: a listener re-arms itself by registering a new one, which must not run in this round.
+	for (const listener of Array.from(mediaListeners)) listener()
+}
+
+/** Number of media-query listeners currently registered. */
+export function mediaListenerCount(): number {
+	return mediaListeners.size
+}
+
 /** Creates an initialised DotDisplay whose canvas context is a recording stub and whose
  *  animation frames run only when flushFrames() is called. The initial full paint is
  *  already flushed and cleared from the call log.

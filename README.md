@@ -77,6 +77,8 @@ display.forceUpdate({ x: 10, y: 5, w: 1, h: 1 })
 
 The display also dispatches pointer events in grid coordinates (`dot:pointermove`, `dot:click`, …).
 
+Sizes in a `Theme` are CSS pixels. The display converts them to whole device pixels, so dots stay sharp and equal on HiDPI screens, with fractional scaling and under browser zoom.
+
 ## Using the layer UI
 
 ```ts

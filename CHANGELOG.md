@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 — 2026-12-19
+
+- `DotDisplay` draws in device pixels. Dot, gap and soft-gap sizes are converted with
+  `devicePixelRatio` and rounded to whole device pixels, so dots stay sharp and equal on HiDPI
+  screens, with fractional OS scaling and under browser zoom. The display follows changes of the
+  ratio (zoom, moving the window to another screen): it watches a resolution media query and also
+  checks the ratio on every repaint, then resizes the canvas and repaints everything.
+- `Theme` sizes are still CSS pixels. With a fractional ratio the CSS size of the display can
+  differ slightly from `cols × (dotSize + gap)`, because each dot is a whole number of device
+  pixels. At ratio 1 the picture is unchanged.
+
 ## 0.7.0 — 2026-12-19
 
 Breaking changes to the UI API, made before the first npm release.
