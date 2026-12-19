@@ -1,7 +1,7 @@
 {
   "name": "kropka",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Kropka — a canvas-based dot-matrix display web component with a layer-based UI on top.",
   "license": "MIT",
   "type": "module",

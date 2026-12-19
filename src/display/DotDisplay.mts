@@ -13,6 +13,13 @@ export class DotDisplay extends HTMLElement {
 
 	protected data: Uint8Array | null = null
 
+	/** Copy of the values last painted on the canvas, one byte per dot. Null until init() is called. */
+	private painted: Uint8Array | null = null
+	/** False when the canvas no longer matches `painted` (after init or setData); the next render paints everything. */
+	private paintedValid: boolean = false
+	/** Scratch list of buffer indices to paint in the current render; allocated on init. */
+	private changed: Int32Array | null = null
+
 	protected renderPending: boolean = false
 	/** Accumulated dirty region for the pending RAF; null means full render. */
 	private pendingRect: Rect | null = null
@@ -100,6 +107,9 @@ export class DotDisplay extends HTMLElement {
 		this.canva.style.height = `${canvaHeight}px`
 
 		this.data = new Uint8Array(rows * cols)
+		this.painted = new Uint8Array(rows * cols)
+		this.changed = new Int32Array(rows * cols)
+		this.paintedValid = false
 		this.requestUpdate()
 
 		if (!this.listenersAttached) {
@@ -133,7 +143,8 @@ export class DotDisplay extends HTMLElement {
 		})
 	}
 
-	/** Schedules a re-render limited to the given region, or full render if omitted. */
+	/** Schedules a repaint of the dots that changed since they were last painted.
+	 *  With a rect only that region is checked; without one the whole buffer is. */
 	public forceUpdate(rect?: Rect): void {
 		this.requestUpdate(rect, this.debug)
 	}
@@ -234,31 +245,43 @@ export class DotDisplay extends HTMLElement {
 		}, { passive: false })
 	}
 
-	/** Attaches an external buffer as the display data source (zero-copy). */
+	/** Attaches an external buffer as the display data source (zero-copy).
+	 *  The next render paints every dot, whatever was on the canvas before. */
 	public setData(externalBuffer: Uint8Array): void {
 		if (externalBuffer.length !== this.rows * this.cols) {
 			throw new Error(`Buffer size mismatch: expected ${this.rows * this.cols}, got ${externalBuffer.length}`)
 		}
 		this.data = externalBuffer
+		this.paintedValid = false
 		this.requestUpdate()
 	}
 
-	/** Renders dots grouped by color — one fillStyle change per palette entry.
-	 *  When rect is provided only that region is redrawn; otherwise the full canvas is redrawn.
+	/** Paints the dots whose value differs from the one last painted, grouped by color —
+	 *  one fillStyle change per palette entry.
+	 *  When rect is provided only that region is checked; otherwise the whole buffer is.
+	 *  Every dot in the region is painted when `force` is set, and every dot of the display
+	 *  on the first render after init() or setData().
 	 *
 	 *  When softGap > 0, each virtual pixel is drawn in two passes:
 	 *  1. Full dotSize×dotSize rect in the pre-blended border color.
 	 *  2. Inner rect in the full palette color; its size and offset depend on softGapEdges:
 	 *     - 'all':          size=(dotSize-2W)², offset=(W,W)  — border on all four sides
 	 *     - 'right-bottom': size=(dotSize-W)²,  offset=(0,0)  — border only on right and bottom
-	 *  where W = softGapWidth.  Has no visible effect when dotSize ≤ softGapWidth. */
-	protected render(rect?: Rect, debug: boolean = false): void {
-		if (!this.data || !this.theme) return
+	 *  where W = softGapWidth.  Has no visible effect when dotSize ≤ softGapWidth.
+	 *  @param rect   Region to check, in grid coordinates.
+	 *  @param debug  When true, draws the timing label and a red border around the region.
+	 *  @param force  When true, paints every dot in the region, changed or not. */
+	protected render(rect?: Rect, debug: boolean = false, force: boolean = false): void {
+		if (!this.data || !this.theme || !this.painted || !this.changed) return
 
 		const renderStart = performance.now()
 
 		const { dotSize, palette } = this.theme
-		const { fullDotSize, hasSoftGap, softGapInnerSize, softGapInnerOffsetX, softGapInnerOffsetY } = this
+		const { fullDotSize, hasSoftGap, softGapInnerSize, softGapInnerOffsetX, softGapInnerOffsetY, cols, data, painted, changed, ctx } = this
+
+		// A canvas that does not match `painted` has to be painted whole, whatever region was asked for.
+		const paintAll = force || !this.paintedValid
+		if (!this.paintedValid) rect = undefined
 
 		const colStart = rect ? Math.max(0, rect.x) : 0
 		const rowStart = rect ? Math.max(0, rect.y) : 0
@@ -270,57 +293,64 @@ export class DotDisplay extends HTMLElement {
 		const pxW = (colEnd - colStart) * fullDotSize
 		const pxH = (rowEnd - rowStart) * fullDotSize
 
-		this.ctx.fillStyle = palette.background
-		this.ctx.fillRect(pxX, pxY, pxW, pxH)
+		ctx.fillStyle = palette.background
+		if (paintAll) ctx.fillRect(pxX, pxY, pxW, pxH)
 
-		// Prescan dirty rect to build a bitmask of color indices actually present.
-		// Skips empty color passes — significant saving with sparse palettes.
+		// Collect the dots to paint, clear their cells (one fillRect per horizontal run) and build
+		// a bitmask of the color indices among them, so that empty color passes are skipped.
+		let changedCount = 0
 		let usedMask = 0
 		{
-			let rowBase = rowStart * this.cols + colStart
-			for (let row = rowStart; row < rowEnd; row++, rowBase += this.cols) {
+			let rowBase = rowStart * cols + colStart
+			for (let row = rowStart; row < rowEnd; row++, rowBase += cols) {
 				let bufIdx = rowBase
-				for (let col = colStart; col < colEnd; col++, bufIdx++)
-					usedMask |= (1 << this.data![bufIdx])
+				let runStart = -1
+				for (let col = colStart; col < colEnd; col++, bufIdx++) {
+					const value = data[bufIdx]
+					if (paintAll || painted[bufIdx] !== value) {
+						painted[bufIdx] = value
+						changed[changedCount++] = bufIdx
+						usedMask |= (1 << value)
+						if (runStart < 0) runStart = col
+					} else if (runStart >= 0) {
+						ctx.fillRect(runStart * fullDotSize, row * fullDotSize, (col - runStart) * fullDotSize, fullDotSize)
+						runStart = -1
+					}
+				}
+				if (runStart >= 0 && !paintAll)
+					ctx.fillRect(runStart * fullDotSize, row * fullDotSize, (colEnd - runStart) * fullDotSize, fullDotSize)
 			}
 		}
+		this.paintedValid = true
 
 		for (let colorIndex = 0; colorIndex < palette.count; colorIndex++) {
 			if (!(usedMask & (1 << colorIndex))) continue
 			if (hasSoftGap) {
 				// Pass 1: full dot rect in border (blended) color
-				this.ctx.fillStyle = palette.getBorderColor(colorIndex)
-				{
-					let rowBase = rowStart * this.cols + colStart
-					for (let row = rowStart; row < rowEnd; row++, rowBase += this.cols) {
-						let bufIdx = rowBase
-						for (let col = colStart; col < colEnd; col++, bufIdx++) {
-							if (this.data![bufIdx] === colorIndex)
-								this.ctx.fillRect(col * fullDotSize, row * fullDotSize, dotSize, dotSize)
-						}
-					}
+				ctx.fillStyle = palette.getBorderColor(colorIndex)
+				for (let index = 0; index < changedCount; index++) {
+					const bufIdx = changed[index]
+					if (data[bufIdx] !== colorIndex) continue
+					const row = (bufIdx / cols) | 0
+					ctx.fillRect((bufIdx - row * cols) * fullDotSize, row * fullDotSize, dotSize, dotSize)
 				}
 				// Pass 2: inner rect in full color (only when there is room beyond the border)
 				if (softGapInnerSize > 0) {
-					this.ctx.fillStyle = palette.getColor(colorIndex)
-					let rowBase = rowStart * this.cols + colStart
-					for (let row = rowStart; row < rowEnd; row++, rowBase += this.cols) {
-						let bufIdx = rowBase
-						for (let col = colStart; col < colEnd; col++, bufIdx++) {
-							if (this.data![bufIdx] === colorIndex)
-								this.ctx.fillRect(col * fullDotSize + softGapInnerOffsetX, row * fullDotSize + softGapInnerOffsetY, softGapInnerSize, softGapInnerSize)
-						}
+					ctx.fillStyle = palette.getColor(colorIndex)
+					for (let index = 0; index < changedCount; index++) {
+						const bufIdx = changed[index]
+						if (data[bufIdx] !== colorIndex) continue
+						const row = (bufIdx / cols) | 0
+						ctx.fillRect((bufIdx - row * cols) * fullDotSize + softGapInnerOffsetX, row * fullDotSize + softGapInnerOffsetY, softGapInnerSize, softGapInnerSize)
 					}
 				}
 			} else {
-				this.ctx.fillStyle = palette.getColor(colorIndex)
-				let rowBase = rowStart * this.cols + colStart
-				for (let row = rowStart; row < rowEnd; row++, rowBase += this.cols) {
-					let bufIdx = rowBase
-					for (let col = colStart; col < colEnd; col++, bufIdx++) {
-						if (this.data![bufIdx] === colorIndex)
-							this.ctx.fillRect(col * fullDotSize, row * fullDotSize, dotSize, dotSize)
-					}
+				ctx.fillStyle = palette.getColor(colorIndex)
+				for (let index = 0; index < changedCount; index++) {
+					const bufIdx = changed[index]
+					if (data[bufIdx] !== colorIndex) continue
+					const row = (bufIdx / cols) | 0
+					ctx.fillRect((bufIdx - row * cols) * fullDotSize, row * fullDotSize, dotSize, dotSize)
 				}
 			}
 		}
@@ -343,7 +373,7 @@ export class DotDisplay extends HTMLElement {
 				this.ctx.strokeStyle = 'red'
 				this.ctx.lineWidth = 1
 				this.ctx.strokeRect(pxX + 0.5, pxY + 0.5, pxW - 1, pxH - 1)
-				setTimeout(() => this.render(rect, false), 800)
+				setTimeout(() => this.render(rect, false, true), 800)
 			}
 		}
 	}

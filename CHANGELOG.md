@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-19
+
+- `DotDisplay` remembers what it last painted and repaints only the dots whose value changed,
+  with or without a rect passed to `forceUpdate`. A buffer filled from outside (WebAssembly,
+  a simulation) no longer costs a full repaint per frame. The first render after `init` or
+  `setData` still paints everything; the picture is pixel-identical to the previous version.
+  In the WebAssembly demo the render time per frame dropped from about 6.9 ms to about 0.2 ms.
+
 ## 0.3.1 — 2026-12-19
 
 - WebAssembly demo: the wave front now moves at a constant speed. The engine floods whole distance
