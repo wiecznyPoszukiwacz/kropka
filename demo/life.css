@@ -1,0 +1,34 @@
+.life-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.life-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.life-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.life-buttons button {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #24242a;
+  color: rgba(255, 255, 255, 0.87);
+  cursor: pointer;
+}
+
+.life-buttons button:hover { background: #303038; }
+
+#life-display { cursor: crosshair; }

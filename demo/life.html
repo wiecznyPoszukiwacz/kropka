@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kropka — Game of Life</title>
+  </head>
+  <body>
+    <header class="prose">
+      <h1>Kropka — anything can write to the buffer</h1>
+      <p>
+        The background is Conway's Game of Life writing straight into a layer's <code>Uint8Array</code> — no drawing calls.
+        The window is composited on top, and the small display renders the same buffer with another theme.
+        Draw on the background to add cells, drag the window, press Space to pause.
+        <a href="./index.html">Window demo →</a> · <a href="./explain.html">How it works →</a>
+      </p>
+    </header>
+
+    <div class="life-row">
+      <dot-display id="life-display"></dot-display>
+      <div class="life-side">
+        <dot-display id="life-mini"></dot-display>
+        <span class="tag">same buffer, another theme</span>
+        <div class="life-buttons">
+          <button id="life-pause" type="button">Pause</button>
+          <button id="life-random" type="button">Randomize</button>
+          <button id="life-clear" type="button">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./life.mts"></script>
+  </body>
+</html>

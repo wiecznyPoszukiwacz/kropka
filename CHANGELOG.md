@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-19
+
+- `demo/life.html`: Conway's Game of Life writing directly into a layer's buffer, with a draggable
+  window on top and a second display rendering the same buffer with another theme.
+- Navigation links between the demo pages.
+
 ## 0.1.0 — 2026-12-19
 
 - Initial import of the code from the playground project.

@@ -2,7 +2,7 @@
 
 *Kropka* is Polish for "dot". It is a dot-matrix display for the web: a custom element that renders a grid of dots on a canvas, plus a small layer-based UI (text, windows, a cursor) that draws onto it.
 
-**[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)
+**[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)
 
 ![Window demo: three windows, a live clock and a 1:1 pixel view of the same buffer](docs/demo.png)
 
@@ -71,7 +71,7 @@ The display also dispatches pointer events in grid coordinates (`dot:pointermove
 |---|---|
 | `src/display/` | The bare display: `DotDisplay`, `Theme`, `ColorPalette`. Depends on nothing else. |
 | `src/ui/` | Layers, the compositor, the window manager, bitmap fonts and `UiTheme`. Depends on `display/`. |
-| `demo/` | The window demo and the "how it works" page the pictures above come from. |
+| `demo/` | The window demo, a Game of Life that writes straight into the buffer, and the "how it works" page the pictures above come from. |
 
 ## Running the demos
 
@@ -80,7 +80,7 @@ npm install
 npm run dev
 ```
 
-Then open the address Vite prints. `/` is the window demo: drag windows with the mouse, switch focus with Tab, move the focused window with `h` `j` `k` `l`. `/explain.html` shows the three scenes above live — you can click dots in the first one.
+Then open the address Vite prints. `/` is the window demo: drag windows with the mouse, switch focus with Tab, move the focused window with `h` `j` `k` `l`. `/explain.html` shows the three scenes above live — you can click dots in the first one. `/life.html` runs Conway's Game of Life straight in a layer's buffer, with a window composited on top and a second display showing the same memory.
 
 ## Status
 

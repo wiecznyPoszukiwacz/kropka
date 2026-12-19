@@ -10,6 +10,7 @@ export default defineConfig({
 			input: {
 				main: 'demo/index.html',
 				explain: 'demo/explain.html',
+				life: 'demo/life.html',
 			},
 		},
 	},
