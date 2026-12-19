@@ -51,6 +51,14 @@ export class BfsEngine {
         return this;
     }
     /**
+     * Number of distance rings flooded since the last `start`.
+     * @returns {number}
+     */
+    rings() {
+        const ret = wasm.bfsengine_rings(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
      * Clears any previous flood and starts a new one at `(x, y)`.
      * Returns `false`, leaving the grid cleared, when the point is outside the grid or on a wall.
      * @param {number} x
@@ -62,12 +70,14 @@ export class BfsEngine {
         return ret !== 0;
     }
     /**
-     * Floods up to `steps` cells. Returns `true` while cells are still waiting in the queue.
-     * @param {number} steps
+     * Floods the next `rings` distance rings: all cells one step further from the start, then the
+     * next step, and so on. Working in whole rings keeps the wave front moving at a constant speed
+     * however long the front has grown. Returns `true` while cells are still waiting in the queue.
+     * @param {number} rings
      * @returns {boolean}
      */
-    step(steps) {
-        const ret = wasm.bfsengine_step(this.__wbg_ptr, steps);
+    step(rings) {
+        const ret = wasm.bfsengine_step(this.__wbg_ptr, rings);
         return ret !== 0;
     }
 }

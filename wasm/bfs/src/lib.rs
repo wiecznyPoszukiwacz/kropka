@@ -35,6 +35,8 @@ pub struct BfsEngine {
     flooded: u32,
     /// Number of cells that are not walls.
     free: u32,
+    /// Number of distance rings flooded so far: every cell closer to the start than this is flooded.
+    rings: u32,
 }
 
 #[wasm_bindgen]
@@ -53,6 +55,7 @@ impl BfsEngine {
             queue: VecDeque::new(),
             flooded: 0,
             free,
+            rings: 0,
         }
     }
 
@@ -72,6 +75,7 @@ impl BfsEngine {
         }
         self.queue.clear();
         self.flooded = 0;
+        self.rings = 0;
 
         if x >= self.width || y >= self.height {
             return false;
@@ -86,12 +90,16 @@ impl BfsEngine {
         true
     }
 
-    /// Floods up to `steps` cells. Returns `true` while cells are still waiting in the queue.
-    pub fn step(&mut self, steps: u32) -> bool {
-        for _ in 0..steps {
-            let Some((x, y, distance)) = self.queue.pop_front() else {
-                return false;
-            };
+    /// Floods the next `rings` distance rings: all cells one step further from the start, then the
+    /// next step, and so on. Working in whole rings keeps the wave front moving at a constant speed
+    /// however long the front has grown. Returns `true` while cells are still waiting in the queue.
+    pub fn step(&mut self, rings: u32) -> bool {
+        self.rings += rings;
+        while let Some(&(x, y, distance)) = self.queue.front() {
+            if distance >= self.rings {
+                break;
+            }
+            self.queue.pop_front();
 
             let index = (y * self.width + x) as usize;
             self.cells[index] = if (distance / BAND) % 2 == 0 { FLOODED_A } else { FLOODED_B };
@@ -115,6 +123,11 @@ impl BfsEngine {
             }
         }
         !self.queue.is_empty()
+    }
+
+    /// Number of distance rings flooded since the last `start`.
+    pub fn rings(&self) -> u32 {
+        self.rings
     }
 
     /// Number of cells flooded since the last `start`.

@@ -6,6 +6,7 @@ export const bfsengine_data_ptr: (a: number) => number;
 export const bfsengine_flooded: (a: number) => number;
 export const bfsengine_free_cells: (a: number) => number;
 export const bfsengine_new: (a: number, b: number) => number;
+export const bfsengine_rings: (a: number) => number;
 export const bfsengine_start: (a: number, b: number, c: number) => number;
 export const bfsengine_step: (a: number, b: number) => number;
 export const __wbindgen_externrefs: WebAssembly.Table;

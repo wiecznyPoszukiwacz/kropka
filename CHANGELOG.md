@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-19
+
+- WebAssembly demo: the wave front now moves at a constant speed. The engine floods whole distance
+  rings instead of a fixed number of cells, and the page paces it by the clock (steps per second),
+  so the speed no longer depends on the size of the wave or on the display's refresh rate.
+
 ## 0.3.0 — 2026-12-19
 
 - `demo/bfs.html`: a breadth-first search written in Rust and compiled to WebAssembly fills the

@@ -62,11 +62,11 @@ async function main(): Promise<void> {
 	const stats = byId('bfs-stats')
 	const speedInput = byId<HTMLInputElement>('bfs-speed')
 	const speedValue = byId('bfs-speed-value')
-	/** Number of cells the engine floods per animation frame. */
+	/** Speed of the wave front, in distance steps per second. */
 	const speed = (): number => Number(speedInput.value)
 	/** Shows the flood progress reported by the engine. */
 	const showStats = (): void => {
-		stats.textContent = `flooded ${engine.flooded()} of ${engine.free_cells()} cells`
+		stats.textContent = `distance ${engine.rings()}  —  flooded ${engine.flooded()} of ${engine.free_cells()} cells`
 	}
 	/** Shows the current speed next to the slider. */
 	const showSpeed = (): void => { speedValue.textContent = speedInput.value }
@@ -84,6 +84,10 @@ async function main(): Promise<void> {
 
 	let running = false
 	let restartTimer: number | null = null
+	/** Timestamp of the previous animation frame; null right after a wave starts. */
+	let lastFrame: number | null = null
+	/** Fraction of a distance step carried over to the next frame. */
+	let carry = 0
 
 	/** Starts a wave at a random cell that is not a wall. */
 	const startAtRandom = (): void => {
@@ -97,12 +101,21 @@ async function main(): Promise<void> {
 		}
 	}
 
-	/** One animation frame: the engine floods a batch of cells, the display repaints. */
-	const frame = (): void => {
-		running = engine.step(speed())
-		bind()
-		display.forceUpdate()
-		showStats()
+	/** One animation frame: the engine floods as many distance rings as the elapsed time calls for,
+	 *  then the display repaints. Timing by the clock keeps the wave equally fast at any refresh rate. */
+	const frame = (now: number): void => {
+		// Cap the gap so a background tab does not flood everything in one frame on return.
+		const elapsed = lastFrame === null ? 0 : Math.min(now - lastFrame, 100)
+		lastFrame = now
+		carry += elapsed / 1000 * speed()
+		const rings = Math.floor(carry)
+		carry -= rings
+		if (rings > 0) {
+			running = engine.step(rings)
+			bind()
+			display.forceUpdate()
+			showStats()
+		}
 		if (running) {
 			requestAnimationFrame(frame)
 		} else {
@@ -118,6 +131,8 @@ async function main(): Promise<void> {
 			restartTimer = null
 		}
 		engine.start(x, y)
+		lastFrame = null
+		carry = 1
 		bind()
 		display.forceUpdate()
 		showStats()
@@ -134,11 +149,11 @@ async function main(): Promise<void> {
 
 	bind()
 
-	// `?frames=N` floods N frames' worth of cells at once and stops, for reproducible screenshots.
-	const frames = new URLSearchParams(location.search).get('frames')
-	if (frames !== null) {
+	// `?rings=N` floods N distance rings at once and stops, for reproducible screenshots.
+	const ringsParam = new URLSearchParams(location.search).get('rings')
+	if (ringsParam !== null) {
 		engine.start(COLS >> 1, (ROWS >> 1) + 8)
-		engine.step(Number(frames) * speed())
+		engine.step(Number(ringsParam))
 		bind()
 		display.forceUpdate()
 		showStats()
