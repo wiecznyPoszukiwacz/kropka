@@ -1,4 +1,5 @@
 import './explain.css'
+import './nav.css'
 import { DotDisplay, ColorPalette, DOT_EVENT, unionRect } from '../src/display/index.mjs'
 import type { DisplayPointerEventDetail, Rect } from '../src/display/index.mjs'
 import { Layer, LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'

@@ -4,7 +4,11 @@
 
 *Kropka* is Polish for "dot". It is a dot-matrix display for the web: a custom element that renders a grid of dots on a canvas, plus a small layer-based UI (text, windows, a cursor) that draws onto it.
 
-**[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) · [WebAssembly](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)
+Live demos:
+
+| [![Operator console](demo/thumbs/console.png)](https://wiecznyposzukiwacz.github.io/kropka/) | [![Game of Life](demo/thumbs/life.png)](https://wiecznyposzukiwacz.github.io/kropka/life.html) | [![WebAssembly](demo/thumbs/bfs.png)](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) | [![How it works](demo/thumbs/explain.png)](https://wiecznyposzukiwacz.github.io/kropka/explain.html) |
+|:---:|:---:|:---:|:---:|
+| [Operator console](https://wiecznyposzukiwacz.github.io/kropka/) | [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) | [WebAssembly](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) | [How it works](https://wiecznyposzukiwacz.github.io/kropka/explain.html) |
 
 ![Operator console demo: a tank with pump and valve, control buttons, a trend chart and an event log in four windows, next to a 1:1 pixel view of the same buffer](docs/demo.png)
 

@@ -1,0 +1,52 @@
+/* Card navigation between the demos, shared by every demo page. */
+
+.demo-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 160px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+}
+
+.demo-card img {
+  display: block;
+  width: 160px;
+  height: 100px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  /* The pages put a glow on canvases; thumbnails stay flat. */
+  filter: none;
+}
+
+.demo-card:hover,
+.demo-card:focus-visible {
+  color: #ffb000;
+}
+
+.demo-card:hover img,
+.demo-card:focus-visible img {
+  border-color: #ffb000;
+}
+
+.demo-card[aria-current="page"] {
+  color: rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+
+.demo-card[aria-current="page"] img {
+  opacity: 0.45;
+}
+
+/* Single-scene screenshot mode of the "how it works" page. */
+body.shot .demo-cards { display: none; }

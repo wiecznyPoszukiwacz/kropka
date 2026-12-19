@@ -13,7 +13,6 @@
         breadth-first search around the walls and writes one byte per cell; the display reads those bytes
         in place — no copying, no layers, just the bare display. JavaScript only calls <code>step()</code>
         and asks for a repaint. Click anywhere to start a new wave from that point.
-        <a href="./index.html">Window demo →</a> · <a href="./life.html">Game of Life →</a> · <a href="./explain.html">How it works →</a>
       </p>
     </header>
 
@@ -29,6 +28,25 @@
         <code class="bfs-code">new Uint8Array(wasm.memory.buffer, engine.data_ptr(), cols * rows)</code>
       </div>
     </div>
+
+    <nav class="demo-cards" aria-label="Demos">
+      <a class="demo-card" href="./index.html">
+        <img src="./thumbs/console.png" width="160" height="100" alt="" />
+        <span>Operator console</span>
+      </a>
+      <a class="demo-card" href="./life.html">
+        <img src="./thumbs/life.png" width="160" height="100" alt="" />
+        <span>Game of Life</span>
+      </a>
+      <a class="demo-card" href="./bfs.html" aria-current="page">
+        <img src="./thumbs/bfs.png" width="160" height="100" alt="" />
+        <span>WebAssembly</span>
+      </a>
+      <a class="demo-card" href="./explain.html">
+        <img src="./thumbs/explain.png" width="160" height="100" alt="" />
+        <span>How it works</span>
+      </a>
+    </nav>
 
     <script type="module" src="./bfs.mts"></script>
   </body>

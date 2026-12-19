@@ -1,5 +1,6 @@
 import './explain.css'
 import './life.css'
+import './nav.css'
 import { DotDisplay, ColorPalette } from '../src/display/index.mjs'
 import { LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'
 import { DrawLayer, TextLayer, DecoratedWindowLayer } from '../src/ui/layers/index.mjs'

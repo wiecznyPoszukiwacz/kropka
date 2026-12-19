@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 — 2026-12-19
+
+- Thumbnails for the four demos (`demo/thumbs/`). Every demo page ends with the same card
+  navigation, replacing the text links, and the README shows the demos as a row of linked
+  thumbnails.
+
 ## 0.9.0 — 2026-12-19
 
 - The window demo is now an operator console for a simulated pump station: a TANK window with an

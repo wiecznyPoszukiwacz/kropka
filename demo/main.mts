@@ -1,4 +1,5 @@
 import './style.css'
+import './nav.css'
 import { ColorPalette, DotDisplay } from '../src/display/index.mjs'
 import { Layer, LayerCompositor } from '../src/ui/LayerCompositor/index.mjs'
 import { DrawLayer } from '../src/ui/layers/index.mjs'

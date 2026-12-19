@@ -12,7 +12,6 @@
         The background is Conway's Game of Life writing straight into a layer's <code>Uint8Array</code> — no drawing calls.
         The window is composited on top, and the small display renders the same buffer with another theme.
         Draw on the background to add cells, drag the window, press Space to pause.
-        <a href="./index.html">Window demo →</a> · <a href="./bfs.html">WebAssembly →</a> · <a href="./explain.html">How it works →</a>
       </p>
     </header>
 
@@ -28,6 +27,25 @@
         </div>
       </div>
     </div>
+
+    <nav class="demo-cards" aria-label="Demos">
+      <a class="demo-card" href="./index.html">
+        <img src="./thumbs/console.png" width="160" height="100" alt="" />
+        <span>Operator console</span>
+      </a>
+      <a class="demo-card" href="./life.html" aria-current="page">
+        <img src="./thumbs/life.png" width="160" height="100" alt="" />
+        <span>Game of Life</span>
+      </a>
+      <a class="demo-card" href="./bfs.html">
+        <img src="./thumbs/bfs.png" width="160" height="100" alt="" />
+        <span>WebAssembly</span>
+      </a>
+      <a class="demo-card" href="./explain.html">
+        <img src="./thumbs/explain.png" width="160" height="100" alt="" />
+        <span>How it works</span>
+      </a>
+    </nav>
 
     <script type="module" src="./life.mts"></script>
   </body>

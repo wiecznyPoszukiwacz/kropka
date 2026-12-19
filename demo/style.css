@@ -51,14 +51,6 @@ body {
   user-select: none;
 }
 
-.demo-nav {
-  display: flex;
-  gap: 20px;
-  font-size: 13px;
-}
-
-.demo-nav a { color: #ffb000; }
-
 .intro h1 {
   margin: 0 0 4px;
   font-size: 18px;

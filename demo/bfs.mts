@@ -1,5 +1,6 @@
 import './explain.css'
 import './bfs.css'
+import './nav.css'
 import initWasm, { BfsEngine } from '../wasm/bfs/pkg/kropka_bfs.js'
 import { DotDisplay, Theme, ColorPalette, DOT_EVENT } from '../src/display/index.mjs'
 import type { DisplayPointerEventDetail } from '../src/display/index.mjs'
