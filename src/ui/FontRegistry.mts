@@ -46,7 +46,7 @@ export class FontRegistry {
 
 	private readonly fonts: Map<string, BitmapFont> = new Map()
 	private readonly roles: Map<string, string> = new Map()  // role → font name
-	private _defaultName: string | null = null
+	private defaultName: string | null = null
 
 	public constructor() {
 		this.fonts.set(BUILTIN_FONT_NAMES.ATARI_8X8,  ATARI_8X8_FONT)
@@ -60,7 +60,7 @@ export class FontRegistry {
 	 *  Pass `isDefault = true` to make it the fallback when no font name is specified. */
 	public register(name: string, font: BitmapFont, isDefault: boolean = false): this {
 		this.fonts.set(name, font)
-		if (isDefault) this._defaultName = name
+		if (isDefault) this.defaultName = name
 		return this
 	}
 
@@ -85,18 +85,18 @@ export class FontRegistry {
 
 	/** Returns the default font, or null if none has been designated. */
 	public getDefault(): BitmapFont | null {
-		return this._defaultName ? (this.fonts.get(this._defaultName) ?? null) : null
+		return this.defaultName ? (this.fonts.get(this.defaultName) ?? null) : null
 	}
 
 	/** Returns the name of the default font, or null if none has been set. */
 	public getDefaultName(): string | null {
-		return this._defaultName
+		return this.defaultName
 	}
 
 	/** Sets the default font by name.  Throws if the name is not registered. */
 	public setDefault(name: string): void {
 		if (!this.fonts.has(name)) throw new Error(`FontRegistry: cannot set default — unknown font '${name}'`)
-		this._defaultName = name
+		this.defaultName = name
 	}
 
 	// ── Semantic roles ────────────────────────────────────────────────────────

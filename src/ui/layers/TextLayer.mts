@@ -20,11 +20,11 @@ import { DrawLayer } from './DrawLayer.mjs'
 export class TextLayer extends DrawLayer {
 
 	/** Stored font reference: a direct BitmapFont, a registered name, or null. */
-	private _fontRef: BitmapFont | string | null = null
-	private _text: string = ''
-	private _align: TextAlign = 'center'
-	private _autoSize: boolean = false
-	private _invert: boolean = false
+	private fontRef: BitmapFont | string | null = null
+	private textValue: string = ''
+	private alignment: TextAlign = 'center'
+	private autoSizeEnabled: boolean = false
+	private inverted: boolean = false
 
 	public constructor(x: number, y: number, w: number, h: number, zIndex: number = 0, parent?: LayerContainer) {
 		super(x, y, w, h, zIndex, parent)
@@ -35,54 +35,54 @@ export class TextLayer extends DrawLayer {
 	 *  When null the theme's default font is used if available.
 	 *  Setting triggers a full redraw. */
 	public get font(): BitmapFont | string | null {
-		return this._fontRef
+		return this.fontRef
 	}
 
 	public set font(value: BitmapFont | string | null) {
-		this._fontRef = value
+		this.fontRef = value
 		this.redraw()
 	}
 
 	/** Text content of the layer. Setting triggers a full redraw. */
 	public get text(): string {
-		return this._text
+		return this.textValue
 	}
 
 	public set text(value: string) {
-		this._text = value
+		this.textValue = value
 		this.redraw()
 	}
 
 	/** Horizontal text alignment within the layer bounds.
 	 *  Has no effect when autoSize is true (layer always fits the text). */
 	public get align(): TextAlign {
-		return this._align
+		return this.alignment
 	}
 
 	public set align(value: TextAlign) {
-		this._align = value
+		this.alignment = value
 		this.redraw()
 	}
 
 	/** When true, the layer buffer is resized to fit the current text on every redraw.
 	 *  Width becomes the measured text width; height becomes font charH. */
 	public get autoSize(): boolean {
-		return this._autoSize
+		return this.autoSizeEnabled
 	}
 
 	public set autoSize(value: boolean) {
-		this._autoSize = value
+		this.autoSizeEnabled = value
 		this.redraw()
 	}
 
 	/** When true, fills the background with ColorPalette.ON and draws text in Layer.CLEAR.
 	 *  Produces a bright block with dark text — the inverse of the default style. */
 	public get invert(): boolean {
-		return this._invert
+		return this.inverted
 	}
 
 	public set invert(value: boolean) {
-		this._invert = value
+		this.inverted = value
 		this.redraw()
 	}
 
@@ -91,13 +91,13 @@ export class TextLayer extends DrawLayer {
 	 *  - string ref → looks up the name in the theme's FontRegistry
 	 *  - BitmapFont → returned directly */
 	private resolveFont(): BitmapFont | null {
-		if (this._fontRef === null) {
+		if (this.fontRef === null) {
 			return this.theme?.fontRegistry.resolveForRoles(FontRegistry.TEXT, FontRegistry.SYSTEM) ?? null
 		}
-		if (typeof this._fontRef === 'string') {
-			return this.theme?.fontRegistry.tryGet(this._fontRef) ?? null
+		if (typeof this.fontRef === 'string') {
+			return this.theme?.fontRegistry.tryGet(this.fontRef) ?? null
 		}
-		return this._fontRef
+		return this.fontRef
 	}
 
 	/** Returns the resolved font or throws a descriptive error. */
@@ -109,14 +109,14 @@ export class TextLayer extends DrawLayer {
 
 	/** Resizes the backing buffer to the given dimensions, filling with TRANSPARENT. */
 	private resizeBuffer(w: number, h: number): void {
-		this._w = w
-		this._h = h
-		this._data = new Uint8Array(w * h).fill(Layer.TRANSPARENT)
+		this.width = w
+		this.height = h
+		this.buffer = new Uint8Array(w * h).fill(Layer.TRANSPARENT)
 	}
 
 	/** Returns the x offset for drawing text based on the current alignment and measured text width. */
 	private alignX(textW: number): number {
-		switch (this._align) {
+		switch (this.alignment) {
 			case 'left':   return 0
 			case 'right':  return this.w - textW
 			case 'center': return Math.floor((this.w - textW) / 2)
@@ -128,18 +128,18 @@ export class TextLayer extends DrawLayer {
 	private redraw(): void {
 		const font = this.resolveFont()
 		if (!font) return
-		const textW = this.measureText(this._text)
-		if (this._autoSize) {
+		const textW = this.measureText(this.textValue)
+		if (this.autoSizeEnabled) {
 			this.resizeBuffer(Math.max(1, textW), font.charH)
 		}
-		if (this._invert) {
+		if (this.inverted) {
 			this.fill(ColorPalette.ON)
 		} else {
 			this.clear()
 		}
 		const x = this.alignX(textW)
 		const y = Math.floor((this.h - font.charH) / 2)
-		this.drawText(x, y, this._text, this._invert ? Layer.CLEAR : ColorPalette.ON)
+		this.drawText(x, y, this.textValue, this.inverted ? Layer.CLEAR : ColorPalette.ON)
 		this.refresh(0, 0, this.w, this.h)
 	}
 

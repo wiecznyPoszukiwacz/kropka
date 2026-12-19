@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 — 2026-12-19
+
+- Unit tests (Vitest, happy-dom): layer compositing and dirty rectangles, pointer event routing,
+  `WindowManager`, the drawing and text layers, `ColorPalette`, color helpers, `FontRegistry`, and
+  `DotDisplay` painting checked against a recording canvas context. Run with `npm test`.
+- Linting with oxlint (`npm run lint`): explicit access modifiers, explicit return types, no `any`,
+  no underscore-prefixed members. ESLint with typescript-eslint was not an option, as it does not
+  support TypeScript 7 yet.
+- CI workflow: type check, lint, tests and build on every push and pull request.
+- Internal cleanup without behavior change: private members lost their underscore prefix, layer
+  event handlers are looked up through a typed interface instead of `any`, and the `Window` and
+  `ManagedWindow` types moved to `src/ui/WindowManager/types.mts`. The `LayerHit`,
+  `LayerHandlerName` and `LayerEventHandlers` types are now exported.
+
 ## 0.4.1 — 2026-12-19
 
 - "How it works" page and README: scene 3 now says that only the changed dots are repainted, and its
@@ -12,7 +26,6 @@
   a simulation) no longer costs a full repaint per frame. The first render after `init` or
   `setData` still paints everything; the picture is pixel-identical to the previous version.
   In the WebAssembly demo the render time per frame dropped from about 6.9 ms to about 0.2 ms.
-
 
 ## 0.3.1 — 2026-12-19
 

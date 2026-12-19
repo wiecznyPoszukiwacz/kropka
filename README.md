@@ -1,5 +1,7 @@
 # Kropka
 
+[![CI](https://github.com/wiecznyPoszukiwacz/kropka/actions/workflows/ci.yml/badge.svg)](https://github.com/wiecznyPoszukiwacz/kropka/actions/workflows/ci.yml)
+
 *Kropka* is Polish for "dot". It is a dot-matrix display for the web: a custom element that renders a grid of dots on a canvas, plus a small layer-based UI (text, windows, a cursor) that draws onto it.
 
 **[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) · [WebAssembly](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)

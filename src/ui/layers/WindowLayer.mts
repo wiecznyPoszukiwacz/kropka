@@ -1,32 +1,32 @@
 import { Layer, LayerContainer } from '../LayerCompositor/index.mjs'
-import type { Window } from '../WindowManager/Window.mjs'
+import type { Window } from '../WindowManager/types.mjs'
 
 /** Plain window layer: manages focus and active state, exposes content area geometry.
  *  Has no visual decoration — extend with DecoratedWindowLayer for a bordered frame.
  *  All content child layers should be positioned within contentX/Y/W/H. */
 export class WindowLayer extends Layer implements Window {
 
-	private _focus: boolean = false
-	private _active: boolean = false
+	private hasFocus: boolean = false
+	private isActive: boolean = false
 
 	public constructor(x: number, y: number, w: number, h: number, zIndex: number = 0, parent?: LayerContainer) {
 		super(x, y, w, h, zIndex, parent)
 	}
 
 	/** True when this window currently holds keyboard focus. */
-	public get focus(): boolean { return this._focus }
+	public get focus(): boolean { return this.hasFocus }
 
 	/** True when this window is visually active (highlighted decoration). */
-	public get active(): boolean { return this._active }
+	public get active(): boolean { return this.isActive }
 
 	/** Called by WindowManager to transfer keyboard focus to/from this window. */
 	public setFocus(value: boolean): void {
-		this._focus = value
+		this.hasFocus = value
 	}
 
 	/** Called by WindowManager to apply or remove the active state. */
 	public setActive(value: boolean): void {
-		this._active = value
+		this.isActive = value
 	}
 
 	/** X offset of the content area; 0 for undecorated windows. */

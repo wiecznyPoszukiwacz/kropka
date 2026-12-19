@@ -34,55 +34,55 @@ export class ColorPalette {
 	/** Conventional index for a highlight / brightest accent color. */
 	public static readonly HIGHLIGHT: number = 4
 
-	private _background: string
-	private _colors: string[]
-	private _softGap: number
-	private _borderColors: string[]
+	private backgroundColor: string
+	private colors: string[]
+	private softGapStrength: number
+	private borderColors: string[]
 
 	public constructor(background: string, colors: string[], softGap: number = 0) {
-		this._background = background
-		this._colors = [...colors]
-		this._softGap = softGap
-		this._borderColors = []
+		this.backgroundColor = background
+		this.colors = [...colors]
+		this.softGapStrength = softGap
+		this.borderColors = []
 		this.recomputeBorderColors()
 	}
 
 	/** Background color as a #rrggbb hex string. Changing it recomputes border colors. */
-	public get background(): string { return this._background }
+	public get background(): string { return this.backgroundColor }
 	public set background(value: string) {
-		this._background = value
+		this.backgroundColor = value
 		this.recomputeBorderColors()
 	}
 
 	/** Number of entries in the palette (excluding background). */
-	public get count(): number { return this._colors.length }
+	public get count(): number { return this.colors.length }
 
 	/** Soft-gap blend strength [0.0–1.0]. Changing it recomputes border colors. */
-	public get softGap(): number { return this._softGap }
+	public get softGap(): number { return this.softGapStrength }
 	public set softGap(value: number) {
-		this._softGap = value
+		this.softGapStrength = value
 		this.recomputeBorderColors()
 	}
 
 	/** Returns the full pixel color for palette index i as a #rrggbb hex string. */
 	public getColor(index: number): string {
-		return this._colors[index]
+		return this.colors[index]
 	}
 
 	/** Returns the soft-gap edge color for palette index i (blended toward background).
 	 *  Identical to getColor when softGap is 0. */
 	public getBorderColor(index: number): string {
-		return this._borderColors[index]
+		return this.borderColors[index]
 	}
 
 	/** Replaces the palette colors and recomputes border colors. */
 	public setColors(colors: string[]): void {
-		this._colors = [...colors]
+		this.colors = [...colors]
 		this.recomputeBorderColors()
 	}
 
 	/** Recomputes border colors by blending each palette color toward the background. */
 	private recomputeBorderColors(): void {
-		this._borderColors = this._colors.map(c => blendColors(c, this._background, this._softGap))
+		this.borderColors = this.colors.map(c => blendColors(c, this.backgroundColor, this.softGapStrength))
 	}
 }

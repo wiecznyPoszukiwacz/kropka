@@ -1,0 +1,165 @@
+import { describe, expect, it, vi } from 'vitest'
+import { ColorPalette } from '../src/display/ColorPalette.mjs'
+import { Theme } from '../src/display/Theme.mjs'
+import { DOT_EVENT } from '../src/display/types.mjs'
+import type { DisplayPointerEventDetail } from '../src/display/types.mjs'
+import { createDisplay } from './helpers.mjs'
+
+const COLS = 8
+const ROWS = 4
+const DOT = 4
+const BACKGROUND = '#000000'
+const OFF = '#111111'
+const ON = '#ffffff'
+
+/** Theme without soft gap: every dot is exactly one fillRect. */
+function plainTheme(): Theme {
+	return new Theme({ palette: new ColorPalette(BACKGROUND, [OFF, ON]), dotSize: DOT })
+}
+
+describe('DotDisplay painting', () => {
+	it('paints the background once and every dot on the first render', () => {
+		const { display, context, flushFrames } = createDisplay(plainTheme(), COLS, ROWS)
+		display.setData(new Uint8Array(COLS * ROWS))
+		flushFrames()
+
+		const background = context.calls.filter(call => call.style === BACKGROUND)
+		const dots = context.calls.filter(call => call.style === OFF)
+		expect(background).toEqual([{ style: BACKGROUND, x: 0, y: 0, w: COLS * DOT, h: ROWS * DOT }])
+		expect(dots).toHaveLength(COLS * ROWS)
+	})
+
+	it('paints nothing when nothing changed', () => {
+		const { display, context, flushFrames } = createDisplay(plainTheme(), COLS, ROWS)
+		display.forceUpdate()
+		flushFrames()
+		expect(context.calls).toHaveLength(0)
+	})
+
+	it('repaints only the dots whose value changed', () => {
+		const { display, context, flushFrames } = createDisplay(plainTheme(), COLS, ROWS)
+		const buffer = new Uint8Array(COLS * ROWS)
+		display.setData(buffer)
+		flushFrames()
+		context.calls.length = 0
+
+		buffer[1 * COLS + 2] = 1
+		buffer[1 * COLS + 3] = 1
+		buffer[3 * COLS + 7] = 1
+		display.forceUpdate()
+		flushFrames()
+
+		// Two adjacent dots share one background run; the third dot has its own.
+		expect(context.calls.filter(call => call.style === BACKGROUND)).toEqual([
+			{ style: BACKGROUND, x: 2 * DOT, y: 1 * DOT, w: 2 * DOT, h: DOT },
+			{ style: BACKGROUND, x: 7 * DOT, y: 3 * DOT, w: DOT, h: DOT },
+		])
+		expect(context.calls.filter(call => call.style === ON)).toEqual([
+			{ style: ON, x: 2 * DOT, y: 1 * DOT, w: DOT, h: DOT },
+			{ style: ON, x: 3 * DOT, y: 1 * DOT, w: DOT, h: DOT },
+			{ style: ON, x: 7 * DOT, y: 3 * DOT, w: DOT, h: DOT },
+		])
+		expect(context.calls).toHaveLength(5)
+	})
+
+	it('checks only the given rect and picks up the rest on a later full update', () => {
+		const { display, context, flushFrames } = createDisplay(plainTheme(), COLS, ROWS)
+		const buffer = new Uint8Array(COLS * ROWS)
+		display.setData(buffer)
+		flushFrames()
+		context.calls.length = 0
+
+		buffer[0] = 1
+		buffer[2 * COLS + 5] = 1
+		display.forceUpdate({ x: 4, y: 1, w: 3, h: 2 })
+		flushFrames()
+		expect(context.calls.filter(call => call.style === ON)).toEqual([
+			{ style: ON, x: 5 * DOT, y: 2 * DOT, w: DOT, h: DOT },
+		])
+
+		context.calls.length = 0
+		display.forceUpdate()
+		flushFrames()
+		expect(context.calls.filter(call => call.style === ON)).toEqual([
+			{ style: ON, x: 0, y: 0, w: DOT, h: DOT },
+		])
+	})
+
+	it('merges several updates in one frame into a single render', () => {
+		const { display, context, flushFrames } = createDisplay(plainTheme(), COLS, ROWS)
+		const buffer = new Uint8Array(COLS * ROWS)
+		display.setData(buffer)
+		flushFrames()
+		context.calls.length = 0
+
+		buffer[0] = 1
+		buffer[COLS * ROWS - 1] = 1
+		display.forceUpdate({ x: 0, y: 0, w: 1, h: 1 })
+		display.forceUpdate({ x: COLS - 1, y: ROWS - 1, w: 1, h: 1 })
+		flushFrames()
+		expect(context.calls.filter(call => call.style === ON)).toHaveLength(2)
+	})
+
+	it('paints everything again after setData, even with a rect requested', () => {
+		const { display, context, flushFrames } = createDisplay(plainTheme(), COLS, ROWS)
+		const buffer = new Uint8Array(COLS * ROWS).fill(1)
+		display.setData(buffer)
+		display.forceUpdate({ x: 0, y: 0, w: 1, h: 1 })
+		flushFrames()
+		expect(context.calls.filter(call => call.style === ON)).toHaveLength(COLS * ROWS)
+	})
+
+	it('draws each dot in two passes when the palette has a soft gap', () => {
+		const palette = new ColorPalette(BACKGROUND, [OFF, ON], 0.5)
+		const theme = new Theme({ palette, dotSize: DOT })
+		const { display, context, flushFrames } = createDisplay(theme, COLS, ROWS)
+		const buffer = new Uint8Array(COLS * ROWS)
+		display.setData(buffer)
+		flushFrames()
+		context.calls.length = 0
+
+		buffer[COLS + 1] = 1
+		display.forceUpdate()
+		flushFrames()
+		expect(context.calls).toEqual([
+			{ style: BACKGROUND, x: DOT, y: DOT, w: DOT, h: DOT },
+			{ style: palette.getBorderColor(1), x: DOT, y: DOT, w: DOT, h: DOT },
+			{ style: ON, x: DOT + 1, y: DOT + 1, w: DOT - 2, h: DOT - 2 },
+		])
+	})
+
+	it('rejects a buffer of the wrong size', () => {
+		const { display } = createDisplay(plainTheme(), COLS, ROWS)
+		expect(() => display.setData(new Uint8Array(3))).toThrow(/Buffer size mismatch/)
+	})
+})
+
+describe('DotDisplay pointer events', () => {
+	it('re-dispatches mouse events with grid coordinates', () => {
+		const { display } = createDisplay(plainTheme(), COLS, ROWS)
+		const canvas = display.shadowRoot?.querySelector('canvas') as HTMLCanvasElement
+		canvas.getBoundingClientRect = (): DOMRect => new DOMRect(10, 20, COLS * DOT, ROWS * DOT)
+
+		const listener = vi.fn()
+		display.addEventListener(DOT_EVENT.POINTER_DOWN, listener)
+		canvas.dispatchEvent(new MouseEvent('mousedown', { clientX: 10 + 3 * DOT + 1, clientY: 20 + 2 * DOT + 1 }))
+
+		const detail = (listener.mock.calls[0][0] as CustomEvent<DisplayPointerEventDetail>).detail
+		expect(detail.x).toBe(3)
+		expect(detail.y).toBe(2)
+		expect(detail.outside).toBe(false)
+	})
+
+	it('emits pointermove only when the pointer enters another dot', () => {
+		const { display } = createDisplay(plainTheme(), COLS, ROWS)
+		const canvas = display.shadowRoot?.querySelector('canvas') as HTMLCanvasElement
+		canvas.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, COLS * DOT, ROWS * DOT)
+
+		const listener = vi.fn()
+		display.addEventListener(DOT_EVENT.POINTER_MOVE, listener)
+		canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 }))
+		canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 2, clientY: 2 }))
+		canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: DOT + 1, clientY: 1 }))
+		expect(listener).toHaveBeenCalledTimes(2)
+	})
+})

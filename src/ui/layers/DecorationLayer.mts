@@ -20,13 +20,13 @@ import { TextLayer } from './TextLayer.mjs'
  *  `font` accepts a BitmapFont object, a registered font name string, or null. */
 export class DecorationLayer extends DrawLayer {
 
-	private _title: string = ''
+	private titleText: string = ''
 	/** Stored font reference: a direct BitmapFont, a registered name, or null. */
-	private _fontRef: BitmapFont | string | null = null
-	private _borderStyle: BorderStyle = 'single'
-	private _align: TextAlign = 'center'
-	private _active: boolean = false
-	private _titleLayer: TextLayer | null = null
+	private fontRef: BitmapFont | string | null = null
+	private frameStyle: BorderStyle = 'single'
+	private alignment: TextAlign = 'center'
+	private isActive: boolean = false
+	private titleLayer: TextLayer | null = null
 
 	public constructor(x: number, y: number, w: number, h: number, zIndex: number = 0, parent?: LayerContainer) {
 		super(x, y, w, h, zIndex, parent)
@@ -38,18 +38,18 @@ export class DecorationLayer extends DrawLayer {
 	 *  - string ref → looks up the name in the theme's FontRegistry
 	 *  - BitmapFont → returned directly */
 	private resolveFont(): BitmapFont | null {
-		if (this._fontRef === null) {
+		if (this.fontRef === null) {
 			return this.theme?.fontRegistry.resolveForRoles(FontRegistry.TITLE, FontRegistry.TEXT, FontRegistry.SYSTEM) ?? null
 		}
-		if (typeof this._fontRef === 'string') {
-			return this.theme?.fontRegistry.tryGet(this._fontRef) ?? null
+		if (typeof this.fontRef === 'string') {
+			return this.theme?.fontRegistry.tryGet(this.fontRef) ?? null
 		}
-		return this._fontRef
+		return this.fontRef
 	}
 
 	/** Width of the border in pixels: 1 for 'single', 2 for 'double'. */
 	public get borderWidth(): number {
-		return this._borderStyle === 'double' ? 2 : 1
+		return this.frameStyle === 'double' ? 2 : 1
 	}
 
 	/** Y coordinate where the content area begins (below border and title bar). */
@@ -60,44 +60,44 @@ export class DecorationLayer extends DrawLayer {
 	}
 
 	/** Title text displayed in the title bar. Setting triggers a full redraw. */
-	public get title(): string { return this._title }
+	public get title(): string { return this.titleText }
 
 	public set title(value: string) {
-		this._title = value
+		this.titleText = value
 		this.redraw()
 	}
 
 	/** Bitmap font used to render the title.
 	 *  Accepts a BitmapFont object, a registered font name (string), or null.
 	 *  Setting triggers a full redraw. */
-	public get font(): BitmapFont | string | null { return this._fontRef }
+	public get font(): BitmapFont | string | null { return this.fontRef }
 
 	public set font(value: BitmapFont | string | null) {
-		this._fontRef = value
+		this.fontRef = value
 		this.redraw()
 	}
 
 	/** Border style of the window frame. Setting triggers a full redraw. */
-	public get borderStyle(): BorderStyle { return this._borderStyle }
+	public get borderStyle(): BorderStyle { return this.frameStyle }
 
 	public set borderStyle(value: BorderStyle) {
-		this._borderStyle = value
+		this.frameStyle = value
 		this.redraw()
 	}
 
 	/** Horizontal alignment of the title text. Setting triggers a full redraw. */
-	public get align(): TextAlign { return this._align }
+	public get align(): TextAlign { return this.alignment }
 
 	public set align(value: TextAlign) {
-		this._align = value
+		this.alignment = value
 		this.redraw()
 	}
 
 	/** Active state controls title bar highlight (inverted colours). Setting triggers a full redraw. */
-	public get active(): boolean { return this._active }
+	public get active(): boolean { return this.isActive }
 
 	public set active(value: boolean) {
-		this._active = value
+		this.isActive = value
 		this.redraw()
 	}
 
@@ -130,30 +130,30 @@ export class DecorationLayer extends DrawLayer {
 	private updateTitleLayer(): void {
 		const font = this.resolveFont()
 		if (!font) {
-			if (this._titleLayer) {
-				this.removeLayer(this._titleLayer)
-				this._titleLayer = null
+			if (this.titleLayer) {
+				this.removeLayer(this.titleLayer)
+				this.titleLayer = null
 			}
 			return
 		}
 		const bw = this.borderWidth
 		const innerW = this.w - 2 * bw
-		if (!this._titleLayer) {
-			this._titleLayer = this.createLayer({
+		if (!this.titleLayer) {
+			this.titleLayer = this.createLayer({
 				LayerClass: TextLayer,
 				x: bw, y: bw,
 				w: innerW,
 				h: font.charH,
 			})
 		} else {
-			this._titleLayer.x = bw
-			this._titleLayer.y = bw
-			this._titleLayer.w = innerW
-			this._titleLayer.h = font.charH
+			this.titleLayer.x = bw
+			this.titleLayer.y = bw
+			this.titleLayer.w = innerW
+			this.titleLayer.h = font.charH
 		}
-		this._titleLayer.font = this._fontRef
-		this._titleLayer.text = this._title
-		this._titleLayer.align = this._align
-		this._titleLayer.invert = this._active
+		this.titleLayer.font = this.fontRef
+		this.titleLayer.text = this.titleText
+		this.titleLayer.align = this.alignment
+		this.titleLayer.invert = this.isActive
 	}
 }

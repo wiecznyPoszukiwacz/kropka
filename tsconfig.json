@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "demo"]
+  "include": ["src", "demo", "test", "vitest.config.mts"]
 }

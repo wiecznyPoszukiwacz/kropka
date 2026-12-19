@@ -1,5 +1,5 @@
 import type { Layer } from './Layer.mjs'
-import type { LayerConstructor, CreateLayerOptions } from './types.mjs'
+import type { LayerConstructor, CreateLayerOptions, LayerHit } from './types.mjs'
 import type { UiTheme } from '../UiTheme.mjs'
 
 /** Base class providing child layer management and compositing.
@@ -60,7 +60,7 @@ export abstract class LayerContainer {
 	 *  children, both in descending z-index order. Recursively walks each candidate's subtree
 	 *  so that the deepest (leaf) layer wins.
 	 *  @returns The hit layer with its local coordinates, or null if no child contains the point. */
-	protected hitTest(x: number, y: number): { layer: Layer; localX: number; localY: number } | null {
+	protected hitTest(x: number, y: number): LayerHit | null {
 		const sorted = [...this.children].sort((a, b) => b.zIndex - a.zIndex)
 		const ordered = [...sorted.filter(c => c.overlay), ...sorted.filter(c => !c.overlay)]
 		for (const child of ordered) {

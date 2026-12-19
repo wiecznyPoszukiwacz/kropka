@@ -57,3 +57,20 @@ export interface CreateLayerOptions<T extends Layer = Layer> {
 	/** Layer subclass to instantiate. */
 	LayerClass?: LayerConstructor<T>
 }
+
+/** Result of a hit test: the layer under a point and the point in that layer's local space. */
+export interface LayerHit {
+	/** The deepest layer containing the point. */
+	layer: Layer
+	/** X coordinate of the point in the hit layer's local space. */
+	localX: number
+	/** Y coordinate of the point in the hit layer's local space. */
+	localY: number
+}
+
+/** Names of the optional event handler methods a layer may define. */
+export type LayerHandlerName = 'onPointerMove' | 'onPointerDown' | 'onPointerUp' | 'onClick' | 'onWheel'
+
+/** Optional event handler methods looked up on a layer while an event bubbles.
+ *  A layer subclass opts in simply by defining a method with one of these names. */
+export type LayerEventHandlers = Partial<Record<LayerHandlerName, LayerPointerCallback>>

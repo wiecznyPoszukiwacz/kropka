@@ -1,0 +1,17 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc"],
+	"categories": {
+		"correctness": "error",
+		"suspicious": "warn"
+	},
+	"rules": {
+		"typescript/explicit-member-accessibility": "error",
+		"typescript/no-explicit-any": "error",
+		"typescript/explicit-function-return-type": "error",
+		"no-underscore-dangle": ["error", { "enforceInClassFields": true, "enforceInMethodNames": true }],
+		"unicorn/no-array-sort": "off",
+		"unicorn/consistent-function-scoping": "off"
+	},
+	"ignorePatterns": ["demo/dist", "wasm", "node_modules"]
+}

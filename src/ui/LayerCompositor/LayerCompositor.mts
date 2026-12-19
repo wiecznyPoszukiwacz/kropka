@@ -4,7 +4,7 @@ import type { RefreshCallback } from '../types.mjs'
 import type { UiTheme } from '../UiTheme.mjs'
 import { LayerContainer } from './LayerContainer.mjs'
 import { Layer } from './Layer.mjs'
-import type { LayerPointerCallback, LayerPointerEvent, LayerWheelCallback } from './types.mjs'
+import type { LayerEventHandlers, LayerHandlerName, LayerHit, LayerPointerCallback, LayerPointerEvent, LayerWheelCallback } from './types.mjs'
 
 /** Internal implementation of LayerPointerEvent / LayerWheelEvent.
  *  Generic over the detail type so wheel events expose DisplayWheelEventDetail directly.
@@ -18,10 +18,10 @@ class LayerEventImpl<D extends DisplayPointerEventDetail> implements LayerPointe
 	public localY: number
 	public readonly layer: Layer | null
 	public readonly detail: D
-	private _defaultPrevented:   boolean = false
-	private _propagationStopped: boolean = false
+	private prevented:   boolean = false
+	private stopped: boolean = false
 
-	public constructor(hit: { layer: Layer; localX: number; localY: number } | null, detail: D) {
+	public constructor(hit: LayerHit | null, detail: D) {
 		this.displayX = detail.x
 		this.displayY = detail.y
 		this.layer    = hit?.layer  ?? null
@@ -30,10 +30,10 @@ class LayerEventImpl<D extends DisplayPointerEventDetail> implements LayerPointe
 		this.detail   = detail
 	}
 
-	public preventDefault(): void   { this._defaultPrevented   = true }
-	public stopPropagation(): void  { this._propagationStopped = true }
-	public get defaultPrevented():   boolean { return this._defaultPrevented   }
-	public get propagationStopped(): boolean { return this._propagationStopped }
+	public preventDefault(): void   { this.prevented   = true }
+	public stopPropagation(): void  { this.stopped = true }
+	public get defaultPrevented():   boolean { return this.prevented   }
+	public get propagationStopped(): boolean { return this.stopped }
 }
 
 /** Manages top-level layers and composites the full scene onto a flat display buffer. */
@@ -44,7 +44,7 @@ export class LayerCompositor extends LayerContainer {
 
 	private readonly buf: Uint8Array
 	private onRefresh: RefreshCallback | undefined = undefined
-	private _theme: UiTheme | null = null
+	private activeTheme: UiTheme | null = null
 
 	private pointerMoveCallback: LayerPointerCallback | undefined = undefined
 	private pointerDownCallback: LayerPointerCallback | undefined = undefined
@@ -57,15 +57,15 @@ export class LayerCompositor extends LayerContainer {
 		this.w = w
 		this.h = h
 		this.buf = new Uint8Array(w * h)
-		this._theme = theme ?? null
+		this.activeTheme = theme ?? null
 	}
 
 	/** Returns the Theme associated with this compositor, or null if not set. */
-	public override get theme(): UiTheme | null { return this._theme }
+	public override get theme(): UiTheme | null { return this.activeTheme }
 
 	/** Sets or replaces the active Theme.
 	 *  Layers resolve font names from this theme on the next redraw. */
-	public setTheme(theme: UiTheme): void { this._theme = theme }
+	public setTheme(theme: UiTheme): void { this.activeTheme = theme }
 
 	/** Returns a reference to the internal flat display buffer (zero-copy). */
 	public getData(): Uint8Array {
@@ -134,7 +134,7 @@ export class LayerCompositor extends LayerContainer {
 	private dispatchPointerImpl<D extends DisplayPointerEventDetail>(
 		detail: D,
 		cb: LayerPointerCallback | undefined,
-		method: string
+		method: LayerHandlerName
 	): void {
 		const hit   = this.hitTest(detail.x, detail.y)
 		const event = new LayerEventImpl<D>(hit, detail)
@@ -148,8 +148,8 @@ export class LayerCompositor extends LayerContainer {
 		event.localY = hit.localY
 
 		while (true) {
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			;(layer as any)[method]?.(event)
+			const handlers: LayerEventHandlers = layer as Layer & LayerEventHandlers
+			handlers[method]?.(event)
 			if (event.propagationStopped) break
 			if (!(layer.parent instanceof Layer)) break
 			event.localX += layer.x
@@ -162,7 +162,7 @@ export class LayerCompositor extends LayerContainer {
 	private dispatchPointer(
 		detail: DisplayPointerEventDetail,
 		cb: LayerPointerCallback | undefined,
-		method: string
+		method: LayerHandlerName
 	): void {
 		this.dispatchPointerImpl<DisplayPointerEventDetail>(detail, cb, method)
 	}
