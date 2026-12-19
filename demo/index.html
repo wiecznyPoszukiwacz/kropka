@@ -3,9 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kropka demo</title>
+    <title>Kropka — operator console</title>
   </head>
   <body>
+    <header class="intro">
+      <h1>Kropka — an operator console, dot by dot</h1>
+      <p>
+        A simulated pump station. Nothing below is HTML: the windows, the buttons, the chart and the mouse
+        cursor are layers composited into one byte buffer and painted on a canvas.
+      </p>
+    </header>
+
     <div class="display-row">
       <dot-display id='dd'></dot-display>
       <div class="minimap">
@@ -13,6 +21,16 @@
         <span class="minimap-label">1:1 pixel view</span>
       </div>
     </div>
+
+    <section class="help">
+      <ul>
+        <li><b>Mouse:</b> click the buttons in <i>CONTROL</i>; drag any window; a press brings a window to the front.</li>
+        <li><b>Keys:</b> <kbd>P</kbd> pump, <kbd>V</kbd> valve, <kbd>H</kbd> heater, <kbd>A</kbd> auto / manual,
+          <kbd>+</kbd> <kbd>−</kbd> setpoint, <kbd>Tab</kbd> next window, arrow keys move the focused window.</li>
+        <li><b>Try:</b> switch to manual, shut the valve and start the pump — at 90&nbsp;% the high alarm trips the pump.
+          Or stop the pump with the valve open and watch the low alarm lock the heater.</li>
+      </ul>
+    </section>
 
     <nav class="demo-nav">
       <a href="./life.html">Game of Life →</a>

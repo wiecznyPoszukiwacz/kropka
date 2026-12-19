@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — 2026-12-19
+
+- The window demo is now an operator console for a simulated pump station: a TANK window with an
+  animated process picture, a CONTROL window with clickable buttons, a TREND chart and an EVENTS
+  log, with level alarms, automatic and manual mode, and a status bar. The simulation is a
+  DOM-free module with unit tests; the button and the other widgets live in `demo/console/`.
+- Demo keyboard handling no longer swallows every key. Only the console's own keys are handled,
+  and never together with Ctrl, Alt or Meta, so reload and other browser shortcuts work.
+  The focused window moves with the arrow keys; `h` `j` `k` `l` are gone, `H` is the heater.
+- `?warmup=N` on the demo page runs N seconds of simulation before the first frame.
+
 ## 0.8.1 — 2026-12-19
 
 - Debug mode: the fps label is removed from the canvas once debug is turned off. Before, only the

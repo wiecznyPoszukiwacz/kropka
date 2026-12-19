@@ -6,9 +6,9 @@
 
 **[Live demo](https://wiecznyposzukiwacz.github.io/kropka/)** · [Game of Life](https://wiecznyposzukiwacz.github.io/kropka/life.html) · [WebAssembly](https://wiecznyposzukiwacz.github.io/kropka/bfs.html) · [How it works, live](https://wiecznyposzukiwacz.github.io/kropka/explain.html)
 
-![Window demo: three windows, a live clock and a 1:1 pixel view of the same buffer](docs/demo.png)
+![Operator console demo: a tank with pump and valve, control buttons, a trend chart and an event log in four windows, next to a 1:1 pixel view of the same buffer](docs/demo.png)
 
-Nothing in that picture is HTML. There is one `<canvas>` and one `Uint8Array`; the text, the windows, the focus handling and the mouse cursor are all drawn dot by dot.
+Nothing in that picture is HTML. There is one `<canvas>` and one `Uint8Array`; the text, the windows, the buttons, the chart and the mouse cursor are all drawn dot by dot. The demo is the operator console of a simulated pump station — click the buttons, drag the windows, trip an alarm.
 
 ## How it works
 
@@ -123,7 +123,7 @@ compositor.on('click', event => console.log(event.displayX, event.displayY, even
 | `src/ui/` | Layers, the compositor, the window manager, bitmap fonts and `UiTheme`. Depends on `display/`. |
 | `wasm/bfs/` | The Rust engine behind the WebAssembly demo, with its compiled module in `pkg/`. Rebuild with `npm run wasm:build` (needs `wasm-pack`). |
 | `test/` | Unit tests (Vitest). Run with `npm test`. |
-| `demo/` | The window demo, a Game of Life that writes straight into the buffer, the WebAssembly demo, and the "how it works" page the pictures above come from. |
+| `demo/` | The operator console demo, a Game of Life that writes straight into the buffer, the WebAssembly demo, and the "how it works" page the pictures above come from. |
 
 ## Running the demos
 
@@ -132,7 +132,7 @@ npm install
 npm run dev
 ```
 
-Then open the address Vite prints. `/` is the window demo: drag windows with the mouse, switch focus with Tab, move the focused window with `h` `j` `k` `l`. `/explain.html` shows the three scenes above live — you can click dots in the first one. `/life.html` runs Conway's Game of Life straight in a layer's buffer, with a window composited on top and a second display showing the same memory. `/bfs.html` shows a breadth-first search written in Rust: the display reads the module's memory directly.
+Then open the address Vite prints. `/` is the operator console of a simulated pump station: click the buttons or use `P` `V` `H` `A` `+` `-`, drag windows with the mouse, switch focus with Tab, move the focused window with the arrow keys. `/explain.html` shows the three scenes above live — you can click dots in the first one. `/life.html` runs Conway's Game of Life straight in a layer's buffer, with a window composited on top and a second display showing the same memory. `/bfs.html` shows a breadth-first search written in Rust: the display reads the module's memory directly.
 
 ## Status
 

@@ -47,6 +47,23 @@ export const cgaMagenta = new ColorPalette(
 	0,
 )
 
+/** Palette of the operator console demo: the Atari blue pair plus process colors.
+ *  Indices: 0 off, 1 on, 2 water, 3 deep water / dim lines, 4 hot, 5 the inverse of hot.
+ *  Layer.INVERT flips the lowest bit, so the pairs (2, 3) and (4, 5) are what the cursor
+ *  turns into each other. */
+export const consoleBlue = new ColorPalette(
+	'#a8c4d8',
+	['#90b8cc', '#1a2840', '#5d93b8', '#34668f', '#c8402c', '#f4dcb0'],
+	0.5,
+)
+
+/** The console palette without soft gap and at full contrast, for the 1:1 pixel view. */
+export const consoleMono = new ColorPalette(
+	'#111111',
+	['#222222', '#e8e8e8', '#5d93b8', '#8fb8d6', '#ff6a4d', '#ffe9c2'],
+	0,
+)
+
 // ── Themes ────────────────────────────────────────────────────────────────────
 
 /** Atari look: 4×4 dots, no gap, soft-gap blend on right-bottom edges. */
@@ -88,6 +105,23 @@ export const cga4x = new UiTheme({
  *  Produces a canvas exactly as wide and tall as the logical grid. */
 export const pixel1x = new UiTheme({
 	palette: monoCrisp,
+	dotSize: 1,
+	gap: 0,
+	fontRoles: fontRoles5x7,
+})
+
+/** Operator console: 4×4 dots with the soft-gap blend on right-bottom edges. */
+export const console4x = new UiTheme({
+	palette: consoleBlue,
+	dotSize: 4,
+	gap: 0,
+	softGapEdges: 'right-bottom',
+	fontRoles: fontRoles5x7,
+})
+
+/** Operator console at one device-independent pixel per dot, for the 1:1 view. */
+export const console1x = new UiTheme({
+	palette: consoleMono,
 	dotSize: 1,
 	gap: 0,
 	fontRoles: fontRoles5x7,
