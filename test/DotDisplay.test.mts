@@ -342,3 +342,66 @@ describe('DotDisplay on a scaled screen', () => {
 		expect(context.calls.length).toBeGreaterThan(COLS * ROWS)
 	})
 })
+
+describe('DotDisplay debug overlay', () => {
+	/** Turns the protected debug flag on or off, as the fourth argument of init() does. */
+	function setDebug(display: DotDisplay, value: boolean): void {
+		(display as unknown as { debug: boolean }).debug = value
+	}
+
+	/** Paints one changed dot with debug on, which draws the fps label and the rect outline. */
+	function paintWithDebug(): ReturnType<typeof createDisplay> & { buffer: Uint8Array } {
+		const harness = createDisplay(plainTheme(), COLS, ROWS)
+		const buffer = new Uint8Array(COLS * ROWS)
+		harness.display.setData(buffer)
+		harness.flushFrames()
+		setDebug(harness.display, true)
+		buffer[0] = 1
+		harness.display.forceUpdate({ x: 0, y: 0, w: 1, h: 1 })
+		harness.flushFrames()
+		harness.context.calls.length = 0
+		return { ...harness, buffer }
+	}
+
+	/** Number of dot-sized fillRect calls in the log, in any dot color. */
+	function dotsPainted(calls: { style: string; w: number }[]): number {
+		return calls.filter(call => call.style !== BACKGROUND && call.w === DOT).length
+	}
+
+	it('keeps painting only changed dots while debug stays on', () => {
+		const { display, context, flushFrames, buffer } = paintWithDebug()
+		buffer[1] = 1
+		display.forceUpdate({ x: 1, y: 0, w: 1, h: 1 })
+		flushFrames()
+		expect(dotsPainted(context.calls)).toBe(1)
+	})
+
+	it('repaints everything on the first render after debug is turned off, removing the fps label', () => {
+		const { display, context, flushFrames, buffer } = paintWithDebug()
+		setDebug(display, false)
+		buffer[1] = 1
+		display.forceUpdate({ x: 1, y: 0, w: 1, h: 1 })
+		flushFrames()
+		expect(context.calls[0]).toEqual({ style: BACKGROUND, x: 0, y: 0, w: COLS * DOT, h: ROWS * DOT })
+		expect(dotsPainted(context.calls)).toBe(COLS * ROWS)
+
+		// Only once: the next update is partial again.
+		context.calls.length = 0
+		buffer[2] = 1
+		display.forceUpdate({ x: 2, y: 0, w: 1, h: 1 })
+		flushFrames()
+		expect(dotsPainted(context.calls)).toBe(1)
+	})
+
+	it('removes the label without a further update, when the outline is cleaned up', () => {
+		vi.useFakeTimers()
+		try {
+			const { display, context } = paintWithDebug()
+			setDebug(display, false)
+			vi.advanceTimersByTime(800)
+			expect(dotsPainted(context.calls)).toBe(COLS * ROWS)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+})

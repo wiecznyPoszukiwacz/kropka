@@ -28,6 +28,8 @@ export class DotDisplay extends HTMLElement {
 
 	/** When true, a red 1px border is drawn around each partial render rect for ~800 ms. */
 	protected debug: boolean = false
+	/** True while the debug fps label is on the canvas; it is painted over once debug is off. */
+	private debugLabelDrawn: boolean = false
 
 	/** Grid column of the last emitted dot:pointermove; -1 before any event. */
 	private lastGridX: number = -1
@@ -346,6 +348,12 @@ export class DotDisplay extends HTMLElement {
 		// picks up a new devicePixelRatio even if no change event was delivered.
 		if ((window.devicePixelRatio || 1) !== this.pixelRatio) this.sizeCanvas()
 
+		// The fps label lies outside any dirty rect, so once debug is off everything is painted again.
+		if (!this.debug && this.debugLabelDrawn) {
+			this.debugLabelDrawn = false
+			this.paintedValid = false
+		}
+
 		const renderStart = performance.now()
 
 		const { palette } = this.theme
@@ -443,12 +451,14 @@ export class DotDisplay extends HTMLElement {
 			this.ctx.fillStyle = 'red'
 			this.ctx.fillText(`${fps} fps`, this.canva.width - 4 * ratio, this.canva.height - 3 * ratio)
 			this.ctx.restore()
+			this.debugLabelDrawn = true
 
 			if (rect) {
 				const line = Math.max(1, Math.round(ratio))
 				this.ctx.strokeStyle = 'red'
 				this.ctx.lineWidth = line
 				this.ctx.strokeRect(pxX + line / 2, pxY + line / 2, pxW - line, pxH - line)
+				// Removes the outline; if debug was turned off meanwhile, this render removes the label too.
 				setTimeout(() => this.render(rect, false, true), 800)
 			}
 		}

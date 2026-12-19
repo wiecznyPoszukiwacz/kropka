@@ -17,6 +17,16 @@ export interface FillCall {
 export interface StubContext {
 	fillStyle: string
 	fillRect(x: number, y: number, w: number, h: number): void
+	/** Drawing state and text methods used only by the debug overlay; they do nothing here. */
+	font: string
+	textAlign: string
+	textBaseline: string
+	strokeStyle: string
+	lineWidth: number
+	save(): void
+	restore(): void
+	fillText(text: string, x: number, y: number): void
+	strokeRect(x: number, y: number, w: number, h: number): void
 	/** Every fillRect call since the log was last cleared. */
 	calls: FillCall[]
 }

@@ -22,6 +22,15 @@ export function at(buffer: Uint8Array, cols: number, x: number, y: number): numb
 export function createStubContext(): StubContext {
 	const context: StubContext = {
 		fillStyle: '',
+		font: '',
+		textAlign: '',
+		textBaseline: '',
+		strokeStyle: '',
+		lineWidth: 1,
+		save(): void {},
+		restore(): void {},
+		fillText(): void {},
+		strokeRect(): void {},
 		calls: [],
 		fillRect(x: number, y: number, w: number, h: number): void {
 			context.calls.push({ style: context.fillStyle, x, y, w, h })

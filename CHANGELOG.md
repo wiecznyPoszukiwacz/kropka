@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 — 2026-12-19
+
+- Debug mode: the fps label is removed from the canvas once debug is turned off. Before, only the
+  red outline was cleaned up and the label stayed until something else painted over it.
+
 ## 0.8.0 — 2026-12-19
 
 - `DotDisplay` draws in device pixels. Dot, gap and soft-gap sizes are converted with
