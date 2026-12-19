@@ -43,10 +43,20 @@ CSS can imitate the look: a pixel font, some borders, a grid overlay. It cannot 
 - **Per-dot operations.** Inversion, line drawing and hit-testing work on dots, not on DOM elements.
 - **Scale.** A 300 × 200 display is 60,000 dots. As DOM nodes that is heavy; as one canvas that repaints only the dots that changed it is cheap.
 
+## Install
+
+```sh
+npm install kropka
+```
+
+> Not on npm yet — until the first release, clone the repository and run `npm run build:lib`.
+
+The package is ES modules only and ships its type declarations. It has two entry points: `kropka` is the bare display, `kropka/ui` adds layers, windows and fonts. `kropka` defines a custom element class, so it needs a browser (or a DOM shim) to load; `kropka/ui` has no such requirement.
+
 ## Using the bare display
 
 ```ts
-import { DotDisplay, Theme, ColorPalette } from './src/display/index.mjs'
+import { DotDisplay, Theme, ColorPalette } from 'kropka'
 
 customElements.define('dot-display', DotDisplay)
 
@@ -67,6 +77,40 @@ display.forceUpdate({ x: 10, y: 5, w: 1, h: 1 })
 
 The display also dispatches pointer events in grid coordinates (`dot:pointermove`, `dot:click`, …).
 
+## Using the layer UI
+
+```ts
+import { DotDisplay, ColorPalette } from 'kropka'
+import { LayerCompositor, DecoratedWindowLayer, TextLayer, WindowManager, UiTheme } from 'kropka/ui'
+
+customElements.define('dot-display', DotDisplay)
+
+const cols = 120
+const rows = 60
+const palette = new ColorPalette('#0e0700', ['#2a1000', '#ffb000'], 0.4)
+const theme = new UiTheme({ palette, dotSize: 6, defaultFont: '5x7' })
+
+const display = document.querySelector('dot-display') as DotDisplay
+display.init(theme, cols, rows)
+
+// The compositor owns the buffer; the display shows it and repaints what the layers report.
+const compositor = new LayerCompositor(cols, rows, theme)
+display.setData(compositor.getData())
+compositor.setOnRefresh(rect => display.forceUpdate(rect))
+compositor.subscribeEvents(display)
+
+const win = compositor.createLayer({ x: 10, y: 8, w: 60, h: 30, LayerClass: DecoratedWindowLayer })
+win.title = 'HELLO'
+
+const label = win.createLayer({ x: win.contentX, y: win.contentY + 4, w: win.contentW, h: 7, LayerClass: TextLayer })
+label.text = 'dot by dot'
+
+// Click a window to focus it and bring it to the front.
+const windows = new WindowManager()
+windows.register(win)
+windows.subscribeCompositor(compositor)
+```
+
 ## Layout
 
 | Directory | Contents |
@@ -74,6 +118,7 @@ The display also dispatches pointer events in grid coordinates (`dot:pointermove
 | `src/display/` | The bare display: `DotDisplay`, `Theme`, `ColorPalette`. Depends on nothing else. |
 | `src/ui/` | Layers, the compositor, the window manager, bitmap fonts and `UiTheme`. Depends on `display/`. |
 | `wasm/bfs/` | The Rust engine behind the WebAssembly demo, with its compiled module in `pkg/`. Rebuild with `npm run wasm:build` (needs `wasm-pack`). |
+| `test/` | Unit tests (Vitest). Run with `npm test`. |
 | `demo/` | The window demo, a Game of Life that writes straight into the buffer, the WebAssembly demo, and the "how it works" page the pictures above come from. |
 
 ## Running the demos
@@ -87,7 +132,7 @@ Then open the address Vite prints. `/` is the window demo: drag windows with the
 
 ## Status
 
-Early. There is no package on npm and no test suite yet, and the API may change.
+Early. The package is prepared but not published on npm yet, and the API may change.
 
 ## License
 

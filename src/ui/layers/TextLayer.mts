@@ -1,5 +1,5 @@
 import { Layer, LayerContainer } from '../LayerCompositor/index.mjs'
-import { ColorPalette } from '../../display/index.mjs'
+import { ColorPalette } from '../../display/ColorPalette.mjs'
 import { FontRegistry } from '../FontRegistry.mjs'
 import type { BitmapFont, TextAlign } from '../types.mjs'
 import { DrawLayer } from './DrawLayer.mjs'

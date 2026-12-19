@@ -13,5 +13,5 @@
 		"unicorn/no-array-sort": "off",
 		"unicorn/consistent-function-scoping": "off"
 	},
-	"ignorePatterns": ["demo/dist", "wasm", "node_modules"]
+	"ignorePatterns": ["demo/dist", "dist", "wasm", "node_modules"]
 }

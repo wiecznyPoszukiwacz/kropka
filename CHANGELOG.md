@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-19
+
+- The repository is now a publishable npm package (not published yet). `npm run build:lib` compiles
+  `src/` to `dist/` as ES modules with type declarations and source maps.
+- Two entry points: `kropka` (the bare display) and `kropka/ui` (compositor, layers, window manager,
+  `UiTheme`, `FontRegistry` and the built-in fonts, through the new `src/ui/index.mts`).
+- `kropka/ui` no longer loads the `DotDisplay` element class, so it can be imported without a DOM.
+- README: install section and a layer UI example; examples import from the package names.
+
 ## 0.5.0 — 2026-12-19
 
 - Unit tests (Vitest, happy-dom): layer compositing and dirty rectangles, pointer event routing,

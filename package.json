@@ -1,18 +1,55 @@
 {
   "name": "kropka",
-  "private": true,
-  "version": "0.5.0",
-  "description": "Kropka \u2014 a canvas-based dot-matrix display web component with a layer-based UI on top.",
+  "version": "0.6.0",
+  "description": "A dot-matrix display for the web: a canvas custom element driven by a byte buffer, with a layer-based UI (text, windows, cursor) on top.",
+  "keywords": [
+    "dot-matrix",
+    "display",
+    "canvas",
+    "custom-element",
+    "web-component",
+    "pixel",
+    "retro",
+    "layers",
+    "bitmap-font"
+  ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wiecznyPoszukiwacz/kropka.git"
+  },
+  "homepage": "https://wiecznyposzukiwacz.github.io/kropka/",
+  "bugs": "https://github.com/wiecznyPoszukiwacz/kropka/issues",
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/display/index.d.mts",
+      "import": "./dist/display/index.mjs"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.mts",
+      "import": "./dist/ui/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:lib": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "lint": "oxlint --deny-warnings src demo test",
     "test": "vitest run",
     "test:watch": "vitest",
-    "wasm:build": "wasm-pack build wasm/bfs --target web --release && rm -f wasm/bfs/pkg/.gitignore wasm/bfs/pkg/package.json"
+    "wasm:build": "wasm-pack build wasm/bfs --target web --release && rm -f wasm/bfs/pkg/.gitignore wasm/bfs/pkg/package.json",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build:lib"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",

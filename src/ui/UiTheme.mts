@@ -1,4 +1,4 @@
-import { Theme } from '../display/index.mjs'
+import { Theme } from '../display/Theme.mjs'
 import { FontRegistry } from './FontRegistry.mjs'
 import type { UiThemeParams } from './types.mjs'
 

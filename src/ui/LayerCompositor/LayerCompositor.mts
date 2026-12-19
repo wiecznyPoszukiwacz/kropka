@@ -1,4 +1,4 @@
-import { DOT_EVENT } from '../../display/index.mjs'
+import { DOT_EVENT } from '../../display/types.mjs'
 import type { DisplayPointerEventDetail, DisplayWheelEventDetail } from '../../display/index.mjs'
 import type { RefreshCallback } from '../types.mjs'
 import type { UiTheme } from '../UiTheme.mjs'
